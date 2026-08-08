@@ -11,6 +11,8 @@ import { cookies } from 'next/headers';
 
 const ACTIVITY_FETCH_LIMIT = 100;
 
+export const dynamic = 'force-dynamic';
+
 export default async function UsageHistoryPage() {
     let uid = '';
     try {
