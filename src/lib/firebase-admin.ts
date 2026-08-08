@@ -11,7 +11,7 @@ import fs from 'fs';
 import path from 'path';
 
 // Helper to get service account credentials from env or local file
-function getServiceAccount(): ServiceAccount {
+function getServiceAccount(): ServiceAccount | null {
   const envKey = process.env.FIREBASE_SERVICE_ACCOUNT;
   if (envKey) {
     try {
@@ -21,8 +21,8 @@ function getServiceAccount(): ServiceAccount {
           ...parsed,
           project_id: parsed.project_id || parsed.projectId,
           client_email: parsed.client_email || parsed.clientEmail,
-          private_key: parsed.private_key || parsed.privateKey,
-        } as ServiceAccount;
+          private_key: typeof parsed.private_key === 'string' ? parsed.private_key.replace(/\\n/g, '\n') : (parsed.privateKey || parsed.private_key),
+        } as unknown as ServiceAccount;
       }
     } catch (e) {
       console.error("Firebase Admin: Failed to parse FIREBASE_SERVICE_ACCOUNT env variable:", e);
@@ -40,24 +40,15 @@ function getServiceAccount(): ServiceAccount {
           ...parsed,
           project_id: parsed.project_id || parsed.projectId,
           client_email: parsed.client_email || parsed.clientEmail,
-          private_key: parsed.private_key || parsed.privateKey,
-        } as ServiceAccount;
+          private_key: typeof parsed.private_key === 'string' ? parsed.private_key.replace(/\\n/g, '\n') : (parsed.privateKey || parsed.private_key),
+        } as unknown as ServiceAccount;
       }
     }
   } catch (e) {
     console.error("Firebase Admin: Error reading local service account key file:", e);
   }
   
-  // Fallback dummy ServiceAccount object for build time static generation with required snake_case properties
-  const fallbackProjectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'toolifyai-7sfvi';
-  return {
-    project_id: fallbackProjectId,
-    projectId: fallbackProjectId,
-    client_email: 'build-time-fallback@toolifyai-7sfvi.iam.gserviceaccount.com',
-    clientEmail: 'build-time-fallback@toolifyai-7sfvi.iam.gserviceaccount.com',
-    private_key: '-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDa52ghdkBoPYnI\n-----END PRIVATE KEY-----\n',
-    privateKey: '-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDa52ghdkBoPYnI\n-----END PRIVATE KEY-----\n',
-  } as unknown as ServiceAccount;
+  return null;
 }
 
 function getAdminApp(): App {
@@ -66,10 +57,22 @@ function getAdminApp(): App {
   }
   
   const serviceAccount = getServiceAccount();
+  const rawPrivateKey = (serviceAccount as any)?.private_key || (serviceAccount as any)?.privateKey;
+  const hasValidPrivateKey = typeof rawPrivateKey === 'string' && 
+                             rawPrivateKey.includes('BEGIN PRIVATE KEY') && 
+                             rawPrivateKey.length > 200;
   
+  if (serviceAccount && hasValidPrivateKey) {
+    return initializeApp({
+      credential: cert(serviceAccount),
+      storageBucket: `${(serviceAccount as any).project_id || serviceAccount.projectId || 'toolifyai-7sfvi'}.appspot.com`,
+    });
+  }
+  
+  // Safe build-time initialization without cert() RSA key parsing
   return initializeApp({
-    credential: cert(serviceAccount),
-    storageBucket: `${(serviceAccount as any).project_id || serviceAccount.projectId || 'toolifyai-7sfvi'}.appspot.com`,
+    projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'toolifyai-7sfvi',
+    storageBucket: 'toolifyai-7sfvi.appspot.com',
   });
 }
 

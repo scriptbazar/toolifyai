@@ -2,20 +2,7 @@ import { getSettings } from '@/ai/flows/settings-management';
 import { notFound } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
-export const dynamicParams = true;
-
-export async function generateStaticParams() {
-  try {
-    const settings = await getSettings();
-    const pages = settings.page?.pages || [];
-    return pages.map((page) => ({
-      slug: page.slug,
-    }));
-  } catch (error) {
-    console.warn("generateStaticParams fallback for dynamic pages:", error);
-    return [];
-  }
-}
+export const dynamic = 'force-dynamic';
 
 export default async function CustomPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
