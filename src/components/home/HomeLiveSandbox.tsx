@@ -12,7 +12,7 @@ import QRCode from 'react-qr-code';
 export function HomeLiveSandbox() {
   const [activeTab, setActiveTab] = useState<'case' | 'counter' | 'qr'>('case');
   const [inputText, setInputText] = useState('Welcome to ToolifyAI! Experience next-level smart utility tools.');
-  const [qrText, setQrText] = useState('https://toolifyai.com');
+  const [qrText, setQrText] = useState('https://toolifyai.vercel.app/');
   const [copied, setCopied] = useState(false);
 
   const wordCount = inputText.trim() ? inputText.trim().split(/\s+/).length : 0;
@@ -150,7 +150,7 @@ export function HomeLiveSandbox() {
                 <div className="flex flex-col items-center gap-2 shrink-0">
                   <div className="p-3 sm:p-4 bg-white rounded-xl border border-gray-200 shadow-md flex items-center justify-center w-[140px] h-[140px] sm:w-[160px] sm:h-[160px]">
                     <QRCode
-                      value={qrText.trim() || 'https://toolifyai.com'}
+                      value={qrText.trim() || 'https://toolifyai.vercel.app/'}
                       size={120}
                       level="M"
                       fgColor="#000000"

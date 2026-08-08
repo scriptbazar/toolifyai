@@ -1,51 +1,47 @@
-
 'use client';
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
-import { Calculator, Home, PieChart as PieChartIcon } from 'lucide-react';
+import { Calculator } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import dynamic from 'next/dynamic';
-
-const PieChartDynamic = dynamic(() => import('recharts').then(mod => mod.PieChart), { ssr: false });
-
+import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
+import { SimplePieChart } from '@/components/common/SimplePieChart';
 
 interface HraResult {
-    hraExemption: number;
-    taxableHra: number;
-    totalHra: number;
+  hraExemption: number;
+  taxableHra: number;
+  totalHra: number;
 }
 
 export function HraCalculator() {
-  const [basicSalary, setBasicSalary] = useState('');
-  const [da, setDa] = useState('0');
-  const [hraReceived, setHraReceived] = useState('');
-  const [rentPaid, setRentPaid] = useState('');
-  const [isMetroCity, setIsMetroCity] = useState(false);
+  const [basicSalary, setBasicSalary] = useState('500000');
+  const [da, setDa] = useState('50000');
+  const [hraReceived, setHraReceived] = useState('200000');
+  const [rentPaid, setRentPaid] = useState('180000');
+  const [isMetro, setIsMetro] = useState('yes');
   const [result, setResult] = useState<HraResult | null>(null);
   const { toast } = useToast();
 
   const calculateHra = () => {
     const basic = parseFloat(basicSalary);
-    const dearness = parseFloat(da);
+    const daAmount = parseFloat(da) || 0;
     const hra = parseFloat(hraReceived);
     const rent = parseFloat(rentPaid);
 
-    if (isNaN(basic) || isNaN(dearness) || isNaN(hra) || isNaN(rent)) {
-      toast({ title: 'Invalid Input', description: 'Please enter valid numbers for all fields.', variant: 'destructive' });
+    if (isNaN(basic) || basic < 0 || isNaN(hra) || hra < 0 || isNaN(rent) || rent < 0) {
+      toast({ title: 'Invalid Input', description: 'Please enter valid numbers for basic salary, HRA, and rent paid.', variant: 'destructive' });
       return;
     }
 
-    const salaryForHra = basic + dearness;
-
+    const salary = basic + daAmount;
+    
+    // HRA Exemption Rules
     const exemption1 = hra;
-    const exemption2 = Math.max(0, rent - (0.10 * salaryForHra));
-    const exemption3 = (isMetroCity ? 0.50 : 0.40) * salaryForHra;
+    const exemption2 = isMetro === 'yes' ? 0.5 * salary : 0.4 * salary;
+    const exemption3 = Math.max(0, rent - 0.1 * salary);
 
     const hraExemption = Math.min(exemption1, exemption2, exemption3);
     
@@ -61,12 +57,9 @@ export function HraCalculator() {
   };
 
   const pieChartData = result ? [
-    { name: 'Exempted HRA', value: result.hraExemption },
-    { name: 'Taxable HRA', value: result.taxableHra },
+    { name: 'Exempted HRA', value: result.hraExemption, color: '#8b5cf6' },
+    { name: 'Taxable HRA', value: result.taxableHra, color: '#06b6d4' },
   ] : [];
-
-  const COLORS = ['hsl(var(--chart-2))', 'hsl(var(--chart-1))'];
-
 
   return (
     <div className="space-y-6">
@@ -90,33 +83,40 @@ export function HraCalculator() {
               <Input id="hra-received" type="number" value={hraReceived} onChange={e => setHraReceived(e.target.value)} placeholder="e.g., 200000" />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="rent-paid">Total Rent Paid (Annual)</Label>
-              <Input id="rent-paid" type="number" value={rentPaid} onChange={e => setRentPaid(e.target.value)} placeholder="e.g., 240000" />
+              <Label htmlFor="rent-paid">Actual Rent Paid (Annual)</Label>
+              <Input id="rent-paid" type="number" value={rentPaid} onChange={e => setRentPaid(e.target.value)} placeholder="e.g., 180000" />
             </div>
           </div>
-          <div className="flex items-center space-x-2">
-            <Checkbox id="metro-city" checked={isMetroCity} onCheckedChange={(checked) => setIsMetroCity(Boolean(checked))} />
-            <Label htmlFor="metro-city">Do you live in a metro city? (Delhi, Mumbai, Chennai, Kolkata)</Label>
+          
+          <div className="space-y-2 pt-2">
+            <Label>Do you live in a Metro city? (Delhi, Mumbai, Kolkata, Chennai)</Label>
+             <RadioGroup value={isMetro} onValueChange={setIsMetro} className="flex gap-4">
+                <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="yes" id="metro-yes" />
+                    <Label htmlFor="metro-yes">Yes (50% of Salary)</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="no" id="metro-no" />
+                    <Label htmlFor="metro-no">No (40% of Salary)</Label>
+                </div>
+            </RadioGroup>
           </div>
         </CardContent>
       </Card>
-      
+
       <Button onClick={calculateHra} className="w-full">
         <Calculator className="mr-2 h-4 w-4" /> Calculate HRA Exemption
       </Button>
 
-      {result !== null && (
-        <Card className="mt-6">
+      {result && (
+        <Card className="animate-in fade-in-50">
           <CardHeader>
-            <CardTitle className="flex items-center justify-center gap-2">
-              <Home className="h-6 w-6 text-primary" />
-              Your HRA Exemption Breakdown
-            </CardTitle>
+            <CardTitle>Calculation Breakdown</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-            <div className="space-y-3">
-              <div className="p-3 bg-muted rounded-lg flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">Exempted HRA</span>
+            <div className="space-y-4">
+               <div className="p-3 bg-muted rounded-lg flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">Exempted HRA (Tax Free)</span>
                 <span className="font-bold text-green-500">{formatCurrency(result.hraExemption)}</span>
               </div>
                <div className="p-3 bg-muted rounded-lg flex justify-between items-center">
@@ -128,16 +128,8 @@ export function HraCalculator() {
                 <span className="text-2xl font-bold text-primary">{formatCurrency(result.totalHra)}</span>
               </div>
             </div>
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChartDynamic>
-                  <Pie data={pieChartData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
-                    {pieChartData.map((entry, index) => (<Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />))}
-                  </Pie>
-                  <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                  <Legend />
-                </PieChartDynamic>
-              </ResponsiveContainer>
+            <div className="w-full flex items-center justify-center min-h-[260px]">
+              <SimplePieChart data={pieChartData} formatCurrency={formatCurrency} />
             </div>
           </CardContent>
         </Card>

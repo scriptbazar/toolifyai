@@ -10,7 +10,7 @@ import { Calculator, Percent, Trash2, PieChart as PieChartIcon } from 'lucide-re
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
-import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { SimplePieChart } from '@/components/common/SimplePieChart';
 
 export function InterestCalculator() {
     const [activeTab, setActiveTab] = useState('simple');
@@ -114,13 +114,11 @@ export function InterestCalculator() {
         setCiResult(null);
     }
 
-    const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))'];
-
     const renderResult = (result: { interest: number; total: number } | null, principal: string) => {
         if (!result) return null;
         const pieChartData = result ? [
-            { name: 'Principal Amount', value: parseFloat(principal) },
-            { name: 'Total Interest', value: result.interest },
+            { name: 'Principal Amount', value: parseFloat(principal), color: '#8b5cf6' },
+            { name: 'Total Interest', value: result.interest, color: '#06b6d4' },
         ] : [];
 
         return (
@@ -159,16 +157,8 @@ export function InterestCalculator() {
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 text-lg"><PieChartIcon className="h-5 w-5" />Breakdown</CardTitle>
                         </CardHeader>
-                        <CardContent className="h-64 flex items-center justify-center">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <PieChart>
-                                    <Pie data={pieChartData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label={(props) => `${((props.percent || 0) * 100).toFixed(0)}%`}>
-                                        {pieChartData.map((entry, index) => (<Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />))}
-                                    </Pie>
-                                    <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                                    <Legend layout="horizontal" verticalAlign="bottom" align="center" wrapperStyle={{paddingTop: '20px'}}/>
-                                </PieChart>
-                            </ResponsiveContainer>
+                        <CardContent className="w-full flex items-center justify-center min-h-[240px]">
+                            <SimplePieChart data={pieChartData} formatCurrency={formatCurrency} />
                         </CardContent>
                     </Card>
                 </CardContent>

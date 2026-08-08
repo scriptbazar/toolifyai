@@ -1,18 +1,13 @@
-
 'use client';
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Calculator, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import dynamic from 'next/dynamic';
-
-const PieChartDynamic = dynamic(() => import('recharts').then(mod => mod.PieChart), { ssr: false });
-
+import { SimplePieChart } from '@/components/common/SimplePieChart';
 
 interface PpfResult {
     totalInvestment: number;
@@ -30,33 +25,40 @@ export function PpfCalculator() {
     const calculatePPF = () => {
         const P = parseFloat(yearlyInvestment);
         const r = parseFloat(rate) / 100;
-        const t = parseInt(tenure, 10);
+        const n = parseFloat(tenure);
 
-        if (isNaN(P) || P <= 0 || isNaN(r) || isNaN(t) || t <= 0) {
-            toast({ title: 'Invalid Input', variant: 'destructive'});
+        if (isNaN(P) || P <= 0 || isNaN(r) || r <= 0 || isNaN(n) || n <= 0) {
+            toast({ title: 'Invalid Input', description: 'Please enter valid positive numbers for all fields.', variant: 'destructive' });
             return;
         }
 
-        let balance = 0;
-        for (let i = 0; i < t; i++) {
-            balance = (balance + P) * (1 + r);
-        }
-        
-        const totalInvestment = P * t;
-        const interestEarned = balance - totalInvestment;
+        let totalInvestment = 0;
+        let totalInterest = 0;
+        let currentBalance = 0;
 
-        setResult({ totalInvestment, interestEarned, maturityValue: balance });
+        for (let i = 1; i <= n; i++) {
+            currentBalance += P;
+            totalInvestment += P;
+            const interestForYear = currentBalance * r;
+            totalInterest += interestForYear;
+            currentBalance += interestForYear;
+        }
+
+        setResult({
+            totalInvestment,
+            interestEarned: totalInterest,
+            maturityValue: currentBalance,
+        });
     };
 
     const formatCurrency = (value: number) => {
         return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value);
     };
-    
+
     const pieChartData = result ? [
-        { name: 'Total Investment', value: result.totalInvestment },
-        { name: 'Interest Earned', value: result.interestEarned },
+        { name: 'Total Investment', value: result.totalInvestment, color: '#8b5cf6' },
+        { name: 'Interest Earned', value: result.interestEarned, color: '#06b6d4' },
     ] : [];
-    const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))'];
 
     return (
         <div className="space-y-6">
@@ -80,16 +82,8 @@ export function PpfCalculator() {
                             <div className="p-3 bg-muted rounded-lg flex justify-between items-center"><span className="text-sm text-muted-foreground">Interest Earned</span><span className="font-bold text-primary">{formatCurrency(result.interestEarned)}</span></div>
                             <div className="p-4 bg-primary/10 rounded-lg text-center"><p className="text-sm">Maturity Value</p><p className="text-3xl font-bold text-primary">{formatCurrency(result.maturityValue)}</p></div>
                         </div>
-                        <div className="h-64">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <PieChartDynamic>
-                                    <Pie data={pieChartData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
-                                        {pieChartData.map((entry, index) => (<Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />))}
-                                    </Pie>
-                                    <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                                    <Legend />
-                                </PieChartDynamic>
-                            </ResponsiveContainer>
+                        <div className="w-full flex items-center justify-center min-h-[260px]">
+                            <SimplePieChart data={pieChartData} formatCurrency={formatCurrency} />
                         </div>
                     </CardContent>
                 </Card>

@@ -2,7 +2,6 @@
 
 import { useEffect, useState, Suspense } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
 
 function NavigationProgressBarContent() {
   const pathname = usePathname();
@@ -41,23 +40,14 @@ function NavigationProgressBarContent() {
   if (!isLoading && progress === 0) return null;
 
   return (
-    <>
-      {/* Top Loading Progress Bar */}
-      <div 
-        className="fixed top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-violet-600 via-primary to-sky-400 z-[99999] transition-all duration-300 ease-out pointer-events-none shadow-[0_0_12px_rgba(139,92,246,0.8)]"
-        style={{
-          width: `${progress || (isLoading ? 75 : 100)}%`,
-          opacity: progress === 100 ? 0 : 1,
-          transition: progress === 100 ? 'opacity 0.3s ease-out, width 0.1s ease-out' : 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-        }}
-      />
-      {/* Top Right Floating Spinning Loader */}
-      {isLoading && (
-        <div className="fixed top-3 right-3 z-[99999] bg-background/90 backdrop-blur-md p-2 rounded-full border border-primary/30 shadow-xl pointer-events-none animate-in fade-in zoom-in-75 duration-150">
-          <Loader2 className="w-4 h-4 text-primary animate-spin" />
-        </div>
-      )}
-    </>
+    <div 
+      className="fixed top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-violet-600 via-primary to-sky-400 z-[99999] transition-all duration-300 ease-out pointer-events-none shadow-[0_0_12px_rgba(139,92,246,0.8)]"
+      style={{
+        width: `${progress || (isLoading ? 75 : 100)}%`,
+        opacity: progress === 100 ? 0 : 1,
+        transition: progress === 100 ? 'opacity 0.3s ease-out, width 0.1s ease-out' : 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+      }}
+    />
   );
 }
 

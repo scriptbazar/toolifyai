@@ -6,77 +6,58 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Calculator } from 'lucide-react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import dynamic from 'next/dynamic';
-
-const PieChartDynamic = dynamic(() => import('recharts').then(mod => mod.PieChart), { ssr: false });
-
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { SimplePieChart } from '@/components/common/SimplePieChart';
 
 interface RdResult {
-    maturityAmount: number;
-    totalInterest: number;
     principal: number;
+    totalInterest: number;
+    maturityAmount: number;
 }
 
 export function RdCalculator() {
     const [monthlyInvestment, setMonthlyInvestment] = useState('5000');
-    const [rate, setRate] = useState('6.5');
+    const [rate, setRate] = useState('6.8');
     const [tenure, setTenure] = useState('5');
     const [tenureUnit, setTenureUnit] = useState<'years' | 'months'>('years');
-    const [compounding, setCompounding] = useState('4'); // Quarterly
     const [result, setResult] = useState<RdResult | null>(null);
     const { toast } = useToast();
 
     const calculateRd = () => {
         const P = parseFloat(monthlyInvestment);
-        const r = parseFloat(rate) / 100;
-        const n = parseInt(compounding, 10);
-        const tInMonths = tenureUnit === 'years' ? parseFloat(tenure) * 12 : parseFloat(tenure);
+        const R = parseFloat(rate);
+        let N = parseFloat(tenure);
 
-        if (isNaN(P) || P <= 0 || isNaN(r) || r < 0 || isNaN(tInMonths) || tInMonths <= 0) {
-            toast({ title: 'Invalid Input', variant: 'destructive' });
+        if (isNaN(P) || P <= 0 || isNaN(R) || R <= 0 || isNaN(N) || N <= 0) {
+            toast({ title: 'Invalid Input', description: 'Please enter valid positive numbers for all fields.', variant: 'destructive' });
             return;
         }
 
-        let maturityAmount = 0;
-        for (let i = 1; i <= tInMonths; i++) {
-            const monthsRemaining = tInMonths - i + 1;
-            const tInYears = monthsRemaining / 12;
-            maturityAmount += P * Math.pow(1 + r / n, n * tInYears);
+        if (tenureUnit === 'years') {
+            N = N * 12;
         }
-        
-        // This is a simplified approx. A more accurate formula is complex.
-        // M = P * ((1+i)^n - 1) / (1 - (1+i)^(-1/q)) where i=r/q, n=t*q
-        // For simplicity, we'll use a standard formula for quarterly compounding which is more common.
-        
-        const totalInstallments = tInMonths;
-        const ratePerQuarter = r / 4;
-        const quarters = tInMonths / 3;
-        
-        const M = P * ( (Math.pow(1 + ratePerQuarter, quarters) - 1) / (1 - Math.pow(1 + ratePerQuarter, -1/3)) );
-        
-        const investedAmount = P * totalInstallments;
-        const interestEarned = M - investedAmount;
+
+        // RD Maturity Formula: M = P * N + P * N(N+1)/2 * (R/1200)
+        const maturityAmount = P * N + (P * N * (N + 1) / 2) * (R / 1200);
+        const principal = P * N;
+        const totalInterest = maturityAmount - principal;
 
         setResult({
-            principal: investedAmount,
-            maturityAmount: M,
-            totalInterest: interestEarned,
+            principal,
+            totalInterest,
+            maturityAmount,
         });
     };
 
     const formatCurrency = (value: number) => {
         return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value);
     };
-    
-    const pieChartData = result ? [
-        { name: 'Total Investment', value: result.principal },
-        { name: 'Interest Earned', value: result.totalInterest },
-    ] : [];
 
-    const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))'];
+    const pieChartData = result ? [
+        { name: 'Total Investment', value: result.principal, color: '#8b5cf6' },
+        { name: 'Interest Earned', value: result.totalInterest, color: '#06b6d4' },
+    ] : [];
 
     return (
         <div className="space-y-6">
@@ -106,16 +87,8 @@ export function RdCalculator() {
                             <div className="p-3 bg-muted rounded-lg flex justify-between items-center"><span className="text-sm text-muted-foreground">Interest Earned</span><span className="font-bold text-primary">{formatCurrency(result.totalInterest)}</span></div>
                             <div className="p-4 bg-primary/10 rounded-lg text-center"><p className="text-sm">Maturity Amount</p><p className="text-3xl font-bold text-primary">{formatCurrency(result.maturityAmount)}</p></div>
                         </div>
-                        <div className="h-64">
-                             <ResponsiveContainer width="100%" height="100%">
-                                <PieChartDynamic>
-                                    <Pie data={pieChartData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
-                                        {pieChartData.map((entry, index) => (<Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />))}
-                                    </Pie>
-                                    <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                                    <Legend />
-                                </PieChartDynamic>
-                            </ResponsiveContainer>
+                        <div className="w-full flex items-center justify-center min-h-[260px]">
+                            <SimplePieChart data={pieChartData} formatCurrency={formatCurrency} />
                         </div>
                     </CardContent>
                 </Card>

@@ -110,51 +110,16 @@ export function ToolPage({ tool, toolReviews, adSettings, sidebarNode, user: ser
                     </CardHeader>
                     <CardContent className="p-3 sm:p-6 pt-0 sm:pt-0">
                     <p className="text-xs sm:text-sm text-muted-foreground mb-4 sm:mb-6 text-center max-w-2xl mx-auto">{tool.description}</p>
-                    <div className="min-h-[280px] rounded-xl bg-muted/40 p-3 sm:p-6 md:p-8 border border-border/50 overflow-hidden">
+                    <div className="min-h-[280px] rounded-xl bg-card p-3 sm:p-6 md:p-8 border border-border overflow-hidden">
                         {renderToolContent()}
                     </div>
                     <AdPlaceholder adSlotId="toolpage-in-description" adSettings={adSettings} className="my-4 sm:my-6" />
                     </CardContent>
                 </Card>
-                
-                {tool.howToUse && tool.howToUse.length > 0 && (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <ListOrdered /> How to use {tool.name}?
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {tool.howToUse.map((step, index) => (
-                                    <div key={index} className="flex items-start gap-4 p-4 bg-background rounded-lg">
-                                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary font-bold shrink-0 mt-1">{index + 1}</div>
-                                        <p className="text-muted-foreground">{step}</p>
-                                    </div>
-                                ))}
-                            </div>
-                        </CardContent>
-                    </Card>
-                )}
-                
+
                 <AdPlaceholder adSlotId="toolpage-banner-bottom" adSettings={adSettings} />
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <CheckCircle2 /> Why Choose Our Tools?
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <Card className="p-4 bg-background"><h3 className="font-semibold flex items-center gap-2"><ShieldCheck className="text-primary"/>Secure &amp; Reliable</h3><p className="text-sm text-muted-foreground mt-1">Your data privacy is our priority. All tools run securely, and we never store your input data.</p></Card>
-                        <Card className="p-4 bg-background"><h3 className="font-semibold flex items-center gap-2"><Zap className="text-primary"/>Blazing Fast</h3><p className="text-sm text-muted-foreground mt-1">Get your results instantly without any unnecessary delays. Our tools are optimized for speed.</p></Card>
-                        <Card className="p-4 bg-background"><h3 className="font-semibold flex items-center gap-2"><MousePointerClick className="text-primary"/>User-Friendly Interface</h3><p className="text-sm text-muted-foreground mt-1">No complicated setups. Our tools are designed to be intuitive and easy for everyone.</p></Card>
-                        <Card className="p-4 bg-background"><h3 className="font-semibold flex items-center gap-2"><Cpu className="text-primary"/>AI-Powered</h3><p className="text-sm text-muted-foreground mt-1">Many of our tools leverage cutting-edge AI to provide smarter, more accurate, and creative results.</p></Card>
-                        <Card className="p-4 bg-background"><h3 className="font-semibold flex items-center gap-2"><DownloadCloud className="text-primary"/>No Installation Needed</h3><p className="text-sm text-muted-foreground mt-1">All our tools run directly in your browser. There is nothing to download or install on your device.</p></Card>
-                        <Card className="p-4 bg-background"><h3 className="font-semibold flex items-center gap-2"><BrainCircuit className="text-primary"/>Constantly Evolving</h3><p className="text-sm text-muted-foreground mt-1">We are always adding new tools and improving existing ones based on user feedback and new technology.</p></Card>
-                    </CardContent>
-                </Card>
-                
+
                 <Card>
                     <CardHeader>
                         <CardTitle>Reviews for {tool.name}</CardTitle>

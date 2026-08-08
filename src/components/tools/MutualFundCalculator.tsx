@@ -1,40 +1,35 @@
-
 'use client';
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Calculator } from 'lucide-react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
-import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import dynamic from 'next/dynamic';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import { SimplePieChart } from '@/components/common/SimplePieChart';
 
-const PieChartDynamic = dynamic(() => import('recharts').then(mod => mod.PieChart), { ssr: false });
-
-
-interface Result {
+interface MfResult {
     investedAmount: number;
     estimatedReturns: number;
     maturityValue: number;
 }
 
 export function MutualFundCalculator() {
-    const [investmentType, setInvestmentType] = useState<'lumpsum' | 'sip'>('sip');
+    const [investmentType, setInvestmentType] = useState<'sip' | 'lumpsum'>('sip');
     
-    // SIP State
+    // SIP inputs
     const [monthlyInvestment, setMonthlyInvestment] = useState('5000');
     const [sipRate, setSipRate] = useState('12');
     const [sipTime, setSipTime] = useState('10');
-
-    // Lumpsum State
+    
+    // Lumpsum inputs
     const [lumpsumAmount, setLumpsumAmount] = useState('100000');
     const [lumpsumRate, setLumpsumRate] = useState('12');
     const [lumpsumTime, setLumpsumTime] = useState('10');
 
-    const [result, setResult] = useState<Result | null>(null);
+    const [result, setResult] = useState<MfResult | null>(null);
     const { toast } = useToast();
 
     const formatCurrency = (value: number) => {
@@ -42,16 +37,16 @@ export function MutualFundCalculator() {
     };
 
     const calculateSIP = () => {
-        const i = parseFloat(sipRate) / 100 / 12; // monthly rate
-        const n = parseFloat(sipTime) * 12; // number of months
         const P = parseFloat(monthlyInvestment);
-
+        const i = (parseFloat(sipRate) / 100) / 12;
+        const n = parseFloat(sipTime) * 12;
+        
         if (isNaN(P) || P <= 0 || isNaN(i) || isNaN(n) || n <= 0) {
             toast({ title: 'Invalid Input', variant: 'destructive'});
             return;
         }
 
-        const maturityValue = P * (((Math.pow(1 + i, n) - 1) / i) * (1 + i));
+        const maturityValue = P * ((Math.pow(1 + i, n) - 1) / i) * (1 + i);
         const investedAmount = P * n;
         const estimatedReturns = maturityValue - investedAmount;
 
@@ -76,11 +71,9 @@ export function MutualFundCalculator() {
     };
     
     const pieChartData = result ? [
-        { name: 'Invested Amount', value: result.investedAmount },
-        { name: 'Estimated Returns', value: result.estimatedReturns },
+        { name: 'Invested Amount', value: result.investedAmount, color: '#8b5cf6' },
+        { name: 'Estimated Returns', value: result.estimatedReturns, color: '#06b6d4' },
     ] : [];
-
-    const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))'];
 
     return (
         <Tabs defaultValue="sip" onValueChange={(val) => { setInvestmentType(val as any); setResult(null); }}>
@@ -124,16 +117,8 @@ export function MutualFundCalculator() {
                             <div className="p-3 bg-muted rounded-lg flex justify-between items-center"><span className="text-sm text-muted-foreground">Est. Returns</span><span className="font-bold text-primary">{formatCurrency(result.estimatedReturns)}</span></div>
                             <div className="p-4 bg-primary/10 rounded-lg text-center"><p className="text-sm">Maturity Value</p><p className="text-3xl font-bold text-primary">{formatCurrency(result.maturityValue)}</p></div>
                         </div>
-                        <div className="h-64">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <PieChartDynamic>
-                                    <Pie data={pieChartData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
-                                        {pieChartData.map((entry, index) => (<Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />))}
-                                    </Pie>
-                                    <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                                    <Legend />
-                                </PieChartDynamic>
-                            </ResponsiveContainer>
+                        <div className="w-full flex items-center justify-center min-h-[260px]">
+                            <SimplePieChart data={pieChartData} formatCurrency={formatCurrency} />
                         </div>
                     </CardContent>
                  </Card>

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -11,12 +10,11 @@ import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
 
 const thumbnailQualities = [
-    { name: 'Max Resolution', res: 'maxresdefault.jpg', size: '1280x720' },
-    { name: 'Standard Definition', res: 'sddefault.jpg', size: '640x480' },
+    { name: 'Max Resolution (1080p / 4K)', res: 'maxresdefault.jpg', size: '1280x720' },
+    { name: 'Standard Definition (HD)', res: 'sddefault.jpg', size: '640x480' },
     { name: 'High Quality', res: 'hqdefault.jpg', size: '480x360' },
-    { name: 'Player Background', res: '0.jpg', size: '480x360' },
     { name: 'Medium Quality', res: 'mqdefault.jpg', size: '320x180' },
-    { name: 'Default', res: 'default.jpg', size: '120x90' },
+    { name: 'Default Small', res: 'default.jpg', size: '120x90' },
 ];
 
 export function YouTubeVideoThumbnailDownloader() {
@@ -35,33 +33,33 @@ export function YouTubeVideoThumbnailDownloader() {
         toast({ title: 'Thumbnail URL copied to clipboard!' });
     };
 
-    const handleDownload = async (thumbnailUrl: string, quality: string) => {
+    const handleDownload = (thumbnailUrl: string, quality: string) => {
         try {
-            const response = await fetch(thumbnailUrl);
-            const blob = await response.blob();
-            const downloadUrl = window.URL.createObjectURL(blob);
+            const filename = `thumbnail_${videoId}_${quality}.jpg`;
+            const proxyDownloadUrl = `/api/download-image?url=${encodeURIComponent(thumbnailUrl)}&filename=${encodeURIComponent(filename)}`;
+            
             const link = document.createElement('a');
-            link.href = downloadUrl;
-            link.download = `thumbnail-${videoId}-${quality}.jpg`;
+            link.href = proxyDownloadUrl;
+            link.download = filename;
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
-            window.URL.revokeObjectURL(downloadUrl);
+
+            toast({ title: `Downloaded ${quality} thumbnail!` });
         } catch (error) {
             console.error("Download failed", error);
             toast({
                 title: "Download Failed",
-                description: "Could not download the thumbnail directly. Opening image URL...",
+                description: "Could not trigger direct download.",
                 variant: "destructive",
             });
-            window.open(thumbnailUrl, '_blank');
         }
     };
     
     return (
         <div className="space-y-6">
             <div className="space-y-2">
-                <Label htmlFor="youtube-url" className="flex items-center gap-2">
+                <Label htmlFor="youtube-url" className="flex items-center gap-2 font-bold text-sm">
                     <Youtube className="h-5 w-5 text-red-600"/>
                     YouTube Video URL
                 </Label>
@@ -78,13 +76,13 @@ export function YouTubeVideoThumbnailDownloader() {
                     {thumbnailQualities.map(thumb => {
                         const thumbUrl = `https://i.ytimg.com/vi/${videoId}/${thumb.res}`;
                         return (
-                            <Card key={thumb.res} className="border-2 shadow-md">
-                                <CardHeader>
-                                    <CardTitle className="text-lg">{thumb.name}</CardTitle>
+                            <Card key={thumb.res} className="border-2 shadow-md rounded-2xl overflow-hidden">
+                                <CardHeader className="bg-muted/30">
+                                    <CardTitle className="text-lg font-bold">{thumb.name}</CardTitle>
                                     <CardDescription>{thumb.size}</CardDescription>
                                 </CardHeader>
-                                <CardContent className="space-y-4">
-                                    <div className="aspect-video w-full relative overflow-hidden rounded-lg bg-muted border">
+                                <CardContent className="space-y-4 p-5">
+                                    <div className="aspect-video w-full relative overflow-hidden rounded-xl bg-muted border shadow-sm">
                                         <Image
                                             src={thumbUrl}
                                             alt={`${thumb.name} thumbnail`}
@@ -101,7 +99,7 @@ export function YouTubeVideoThumbnailDownloader() {
                                         <Button variant="outline" size="sm" onClick={() => handleCopyUrl(thumbUrl)} className="rounded-xl font-bold">
                                             <Copy className="mr-1.5 h-4 w-4"/> Copy URL
                                         </Button>
-                                        <Button size="sm" onClick={() => handleDownload(thumbUrl, thumb.res.split('.')[0])} className="rounded-xl font-bold">
+                                        <Button size="sm" onClick={() => handleDownload(thumbUrl, thumb.res.split('.')[0])} className="rounded-xl font-bold shadow-sm">
                                             <Download className="mr-1.5 h-4 w-4"/> Download
                                         </Button>
                                     </div>

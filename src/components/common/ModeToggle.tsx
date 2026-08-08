@@ -2,28 +2,23 @@
 
 import * as React from "react"
 import { useTheme } from "next-themes"
-
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
-import { Moon, Sun } from "lucide-react"
 
 export function ModeToggle() {
-  const { theme, setTheme } = useTheme()
-  
-  // To avoid hydration mismatch, we need to wait for the component to mount
-  // before we can know the current theme.
+  const { theme, setTheme, resolvedTheme } = useTheme()
   const [mounted, setMounted] = React.useState(false)
+
   React.useEffect(() => setMounted(true), [])
 
   if (!mounted) {
-    // Render a placeholder or nothing until mounted
-    return <div className="w-11 h-6" />
+    return <div className="w-[44px] h-6" />
   }
 
-  const isDarkMode = theme === "dark"
+  const isDarkMode = resolvedTheme === "dark" || theme === "dark"
 
-  const toggleTheme = () => {
-    setTheme(isDarkMode ? "light" : "dark")
+  const toggleTheme = (checked: boolean) => {
+    setTheme(checked ? "dark" : "light")
   }
 
   return (

@@ -1,23 +1,19 @@
-
 'use client';
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
-import { Calculator, Percent, Calendar } from 'lucide-react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { Calculator } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import dynamic from 'next/dynamic';
-
-const PieChartDynamic = dynamic(() => import('recharts').then(mod => mod.PieChart), { ssr: false });
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { SimplePieChart } from '@/components/common/SimplePieChart';
 
 interface FdResult {
-    maturityAmount: number;
-    totalInterest: number;
     principal: number;
+    totalInterest: number;
+    maturityAmount: number;
 }
 
 export function FDCalculator() {
@@ -25,28 +21,32 @@ export function FDCalculator() {
     const [rate, setRate] = useState('6.5');
     const [tenure, setTenure] = useState('5');
     const [tenureUnit, setTenureUnit] = useState<'years' | 'months'>('years');
-    const [compounding, setCompounding] = useState('1'); // 1: Yearly, 2: Half-yearly, 4: Quarterly, 12: Monthly
+    const [compounding, setCompounding] = useState('4'); // Default Quarterly
     const [result, setResult] = useState<FdResult | null>(null);
     const { toast } = useToast();
 
     const calculateFd = () => {
-        const p = parseFloat(principal);
+        const P = parseFloat(principal);
         const r = parseFloat(rate) / 100;
-        const t = tenureUnit === 'years' ? parseFloat(tenure) : parseFloat(tenure) / 12;
+        let t = parseFloat(tenure);
         const n = parseInt(compounding, 10);
 
-        if (isNaN(p) || p <= 0 || isNaN(r) || r < 0 || isNaN(t) || t <= 0) {
+        if (isNaN(P) || P <= 0 || isNaN(r) || r <= 0 || isNaN(t) || t <= 0) {
             toast({ title: 'Invalid Input', description: 'Please enter valid positive numbers for all fields.', variant: 'destructive' });
             return;
         }
 
-        const maturityAmount = p * Math.pow((1 + r / n), n * t);
-        const totalInterest = maturityAmount - p;
+        if (tenureUnit === 'months') {
+            t = t / 12;
+        }
+
+        const A = P * Math.pow((1 + r / n), n * t);
+        const totalInterest = A - P;
 
         setResult({
-            principal: p,
-            maturityAmount,
+            principal: P,
             totalInterest,
+            maturityAmount: A,
         });
     };
 
@@ -55,11 +55,9 @@ export function FDCalculator() {
     };
     
     const pieChartData = result ? [
-        { name: 'Principal Amount', value: result.principal },
-        { name: 'Total Interest', value: result.totalInterest },
+        { name: 'Principal Amount', value: result.principal, color: '#8b5cf6' },
+        { name: 'Total Interest', value: result.totalInterest, color: '#06b6d4' },
     ] : [];
-
-    const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))'];
 
     return (
         <div className="space-y-6">
@@ -125,16 +123,8 @@ export function FDCalculator() {
                                 <p className="text-3xl font-bold text-primary">{formatCurrency(result.maturityAmount)}</p>
                             </div>
                         </div>
-                         <div className="h-64">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <PieChartDynamic>
-                                    <Pie data={pieChartData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
-                                        {pieChartData.map((entry, index) => (<Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />))}
-                                    </Pie>
-                                    <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                                    <Legend />
-                                </PieChartDynamic>
-                            </ResponsiveContainer>
+                        <div className="w-full flex items-center justify-center min-h-[260px]">
+                            <SimplePieChart data={pieChartData} formatCurrency={formatCurrency} />
                         </div>
                     </CardContent>
                 </Card>

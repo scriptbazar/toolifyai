@@ -16,7 +16,7 @@ import { Switch } from '../ui/switch';
 import Image from 'next/image';
 
 export function QrCodeGenerator() {
-  const [value, setValue] = useState('https://toolifyai.com');
+  const [value, setValue] = useState('https://toolifyai.vercel.app/');
   const [size, setSize] = useState(256);
   const [fgColor, setFgColor] = useState('#000000');
   const [bgColor, setBgColor] = useState('#ffffff');

@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { getSettings } from '@/ai/flows/settings-management';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
-import dynamic from 'next/dynamic';
+import { SimplePieChart } from '@/components/common/SimplePieChart';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Banknote, Percent, Calendar } from 'lucide-react';
 
@@ -179,12 +179,10 @@ export function GSTCalculator() {
   };
   
     const pieChartData = result ? [
-        { name: 'Base Amount', value: result.baseAmount },
-        { name: 'CGST', value: result.cgstAmount },
-        { name: 'SGST', value: result.sgstAmount },
+        { name: 'Base Amount', value: result.baseAmount, color: '#8b5cf6' },
+        { name: 'CGST', value: result.cgstAmount, color: '#06b6d4' },
+        { name: 'SGST', value: result.sgstAmount, color: '#10b981' },
     ] : [];
-
-    const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))'];
 
   return (
     <div className="space-y-6">
@@ -271,27 +269,8 @@ export function GSTCalculator() {
                     <span className="text-2xl font-bold text-primary">{formatCurrency(result.totalAmount)}</span>
                 </div>
             </div>
-            <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                        <Pie
-                            data={pieChartData}
-                            dataKey="value"
-                            nameKey="name"
-                            cx="50%"
-                            cy="50%"
-                            outerRadius={80}
-                            label={(props) => `${((props.percent || 0) * 100).toFixed(0)}%`}
-                            labelLine={false}
-                        >
-                            {pieChartData.map((entry, index) => (
-                                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                            ))}
-                        </Pie>
-                        <Tooltip formatter={(value: any) => formatCurrency(Number(value))} />
-                        <Legend layout="horizontal" verticalAlign="bottom" align="center" wrapperStyle={{paddingTop: '20px'}}/>
-                    </PieChart>
-                </ResponsiveContainer>
+            <div className="w-full flex items-center justify-center min-h-[260px]">
+                <SimplePieChart data={pieChartData} formatCurrency={formatCurrency} />
             </div>
              <div className="md:col-span-2 flex flex-col sm:flex-row gap-2 mt-4">
                 <Button variant="outline" className="w-full" onClick={handleShareOnWhatsApp}>

@@ -1,32 +1,34 @@
-
 'use client';
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Calculator, Home } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import dynamic from 'next/dynamic';
+import { SimplePieChart } from '@/components/common/SimplePieChart';
 
-const PieChartDynamic = dynamic(() => import('recharts').then(mod => mod.PieChart), { ssr: false });
+interface MortgageResult {
+    monthlyPayment: number;
+    totalPayment: number;
+    totalInterest: number;
+}
 
 export function MortgageCalculator() {
-    const [loanAmount, setLoanAmount] = useState('5000000');
-    const [interestRate, setInterestRate] = useState('7.5');
+    const [loanAmount, setLoanAmount] = useState('3000000');
+    const [interestRate, setInterestRate] = useState('8.5');
     const [loanTerm, setLoanTerm] = useState('20');
-    const [result, setResult] = useState<{ monthlyPayment: number; totalPayment: number; totalInterest: number } | null>(null);
+    const [result, setResult] = useState<MortgageResult | null>(null);
     const { toast } = useToast();
 
     const calculateMortgage = () => {
         const P = parseFloat(loanAmount);
-        const r = parseFloat(interestRate) / 100 / 12;
-        const n = parseInt(loanTerm) * 12;
+        const r = (parseFloat(interestRate) / 100) / 12;
+        const n = parseFloat(loanTerm) * 12;
 
-        if (isNaN(P) || isNaN(r) || isNaN(n) || P <= 0 || r < 0 || n <= 0) {
-            toast({ title: 'Invalid Input', variant: 'destructive' });
+        if (isNaN(P) || P <= 0 || isNaN(r) || r <= 0 || isNaN(n) || n <= 0) {
+            toast({ title: 'Invalid Input', description: 'Please enter valid positive numbers for all fields.', variant: 'destructive' });
             return;
         }
 
@@ -34,7 +36,11 @@ export function MortgageCalculator() {
         const totalPayment = monthlyPayment * n;
         const totalInterest = totalPayment - P;
 
-        setResult({ monthlyPayment, totalPayment, totalInterest });
+        setResult({
+            monthlyPayment,
+            totalPayment,
+            totalInterest
+        });
     };
 
     const formatCurrency = (value: number) => {
@@ -42,10 +48,9 @@ export function MortgageCalculator() {
     };
 
     const pieChartData = result ? [
-        { name: 'Principal Amount', value: parseFloat(loanAmount) },
-        { name: 'Total Interest', value: result.totalInterest },
+        { name: 'Principal Amount', value: parseFloat(loanAmount), color: '#8b5cf6' },
+        { name: 'Total Interest', value: result.totalInterest, color: '#06b6d4' },
     ] : [];
-    const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))'];
 
     return (
         <div className="space-y-6">
@@ -71,16 +76,8 @@ export function MortgageCalculator() {
                                 <div className="text-center p-3 bg-muted rounded-lg"><p className="text-xs text-muted-foreground">Total Interest</p><p className="font-bold">{formatCurrency(result.totalInterest)}</p></div>
                             </div>
                         </div>
-                        <div className="h-64">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <PieChartDynamic>
-                                    <Pie data={pieChartData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
-                                        {pieChartData.map((entry, index) => (<Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />))}
-                                    </Pie>
-                                    <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                                    <Legend />
-                                </PieChartDynamic>
-                            </ResponsiveContainer>
+                        <div className="w-full flex items-center justify-center min-h-[260px]">
+                            <SimplePieChart data={pieChartData} formatCurrency={formatCurrency} />
                         </div>
                     </CardContent>
                 </Card>

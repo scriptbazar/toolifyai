@@ -93,7 +93,7 @@ export function YouTubeVideoDescriptionExtractor() {
                                 <div className="h-20 w-full bg-muted animate-pulse rounded-md" />
                             </div>
                         ) : (
-                            <Textarea value={description || ''} readOnly className="min-h-[200px] bg-muted"/>
+                            <Textarea value={description || ''} readOnly className="min-h-[200px] bg-background text-foreground font-mono"/>
                         )}
                          <div className="flex justify-end gap-2">
                             <Button variant="outline" onClick={handleCopy} disabled={!description}>
