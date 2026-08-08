@@ -22,7 +22,7 @@ const gradePoints: { [key: string]: number } = {
 };
 
 export function GpaCalculator() {
-    const [courses, setCourses] = useState<Course[]>([{ name: '', credits: '', grade: 'A' }]);
+    const [courses, setCourses] = useState<Course[]>([{ name: 'Course 1', credits: '3', grade: 'A' }]);
     const [gpa, setGpa] = useState<number | null>(null);
     const { toast } = useToast();
 
@@ -33,7 +33,7 @@ export function GpaCalculator() {
     };
 
     const addCourse = () => {
-        setCourses([...courses, { name: '', credits: '', grade: 'A' }]);
+        setCourses([...courses, { name: `Course ${courses.length + 1}`, credits: '3', grade: 'A' }]);
     };
 
     const removeCourse = (index: number) => {

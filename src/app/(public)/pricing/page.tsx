@@ -1,5 +1,8 @@
 
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 import { getSettings } from '@/ai/flows/settings-management';
 import { PricingClient } from './_components/PricingClient';
 

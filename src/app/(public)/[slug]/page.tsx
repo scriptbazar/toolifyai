@@ -11,9 +11,10 @@ export async function generateStaticParams() {
   }));
 }
 
-export default async function CustomPage({ params }: { params: { slug: string } }) {
+export default async function CustomPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
   const settings = await getSettings();
-  const page = settings.page?.pages.find((p) => p.slug === params.slug);
+  const page = settings.page?.pages.find((p) => p.slug === slug);
 
   if (!page) {
     notFound();

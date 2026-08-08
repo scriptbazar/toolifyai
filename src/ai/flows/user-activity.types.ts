@@ -41,7 +41,7 @@ export type UserLoginHistory = z.infer<typeof UserLoginHistorySchema>;
 export const UserMediaSchema = z.object({
     id: z.string(),
     userId: z.string(),
-    type: z.enum(['ai-generated', 'community-chat', 'ticket-media']),
+    type: z.enum(['ai-generated', 'ticket-media']),
     mediaUrl: z.string().url(),
     prompt: z.string().optional(),
     createdAt: z.string().datetime(),

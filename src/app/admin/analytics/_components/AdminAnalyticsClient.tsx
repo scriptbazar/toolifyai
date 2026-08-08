@@ -1,7 +1,7 @@
-
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   ArrowUpRight,
   UserCheck,
@@ -11,6 +11,8 @@ import {
   LogIn,
   LogOut,
   Activity,
+  RefreshCw,
+  Radio,
 } from 'lucide-react';
 import {
   Card,
@@ -33,22 +35,23 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from '@/components/ui/chart';
-import dynamic from 'next/dynamic';
+import dynamicImport from 'next/dynamic';
 import { Skeleton } from '@/components/ui/skeleton';
 import { type AdminActivityLogItem } from '@/ai/flows/user-activity';
 import Link from 'next/link';
 
-const LineChart = dynamic(() => import('recharts').then(mod => mod.LineChart), { ssr: false });
-const Line = dynamic(() => import('recharts').then(mod => mod.Line), { ssr: false });
-const PieChart = dynamic(() => import('recharts').then(mod => mod.PieChart), { ssr: false });
-const Pie = dynamic(() => import('recharts').then(mod => mod.Pie), { ssr: false });
-const Cell = dynamic(() => import('recharts').then(mod => mod.Cell), { ssr: false });
-const Legend = dynamic(() => import('recharts').then(mod => mod.Legend), { ssr: false });
-const XAxis = dynamic(() => import('recharts').then(mod => mod.XAxis), { ssr: false });
-const YAxis = dynamic(() => import('recharts').then(mod => mod.YAxis), { ssr: false });
-const Tooltip = dynamic(() => import('recharts').then(mod => mod.Tooltip), { ssr: false });
-const CartesianGrid = dynamic(() => import('recharts').then(mod => mod.CartesianGrid), { ssr: false });
-
+const AnalyticsCharts = dynamicImport(
+  () => import('./AnalyticsCharts'),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7 w-full">
+        <Skeleton className="col-span-4 h-[350px] rounded-xl" />
+        <Skeleton className="col-span-3 h-[350px] rounded-xl" />
+      </div>
+    ),
+  }
+);
 
 interface ChartData {
   month: string;
@@ -77,31 +80,28 @@ interface AdminAnalyticsClientProps {
     activityLog: AdminActivityLogItem[];
 }
 
-const lineChartConfig = {
-  users: {
-    label: 'Users',
-    color: 'hsl(var(--primary))',
-  },
-};
-
-const pieChartConfig = {
-  "Signup Users": {
-    label: 'Signup Users',
-    color: 'hsl(var(--primary))',
-  },
-  "Lead Users": {
-     label: 'Lead Users',
-     color: 'hsl(var(--chart-2))',
-  }
-};
-
-const COLORS = ['hsl(var(--primary))', 'hsl(var(--chart-2))'];
 const ITEMS_PER_PAGE = 10;
 
 
 export function AdminAnalyticsClient({ stats, lineChartData, pieChartData, activityLog }: AdminAnalyticsClientProps) {
   const [activeTab, setActiveTab] = useState('overview');
   const [currentPage, setCurrentPage] = useState(1);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const router = useRouter();
+
+  useEffect(() => {
+    // Real-time auto-refresh analytics every 15 seconds
+    const interval = setInterval(() => {
+      router.refresh();
+    }, 15000);
+    return () => clearInterval(interval);
+  }, [router]);
+
+  const handleManualRefresh = () => {
+    setIsRefreshing(true);
+    router.refresh();
+    setTimeout(() => setIsRefreshing(false), 800);
+  };
   
   const totalPages = Math.ceil(activityLog.length / ITEMS_PER_PAGE);
   const currentActivityLog = activityLog.slice(
@@ -157,139 +157,91 @@ export function AdminAnalyticsClient({ stats, lineChartData, pieChartData, activ
               </Card>
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">
-                    New Users (30d)
-                  </CardTitle>
-                  <UserPlus className="h-4 w-4 text-muted-foreground" />
+                  <CardTitle className="text-sm font-medium">Active Users (Live)</CardTitle>
+                  <Activity className="h-4 w-4 text-emerald-500" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">+{stats.newUsers.toLocaleString()}</div>
+                  <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-2">
+                    <span className="relative flex h-3 w-3">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                    </span>
+                    {stats.activeUsers.toLocaleString()}
+                  </div>
                   <p className="text-xs text-muted-foreground">
-                     {stats.newUsersChange} from last month
+                    Active in last 5 minutes
                   </p>
                 </CardContent>
               </Card>
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">
-                    Active Users
-                  </CardTitle>
-                  <Users className="h-4 w-4 text-muted-foreground" />
+                  <CardTitle className="text-sm font-medium">New Signups (30d)</CardTitle>
+                  <UserPlus className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{stats.activeUsers.toLocaleString()}</div>
+                  <div className="text-2xl font-bold">{stats.newUsers.toLocaleString()}</div>
                   <p className="text-xs text-muted-foreground">
-                    Users active in the last 5 minutes
+                    {stats.newUsersChange} from previous period
                   </p>
                 </CardContent>
               </Card>
             </div>
-            <div className="grid gap-6 md:grid-cols-2">
-              <Card>
-                  <CardHeader>
-                      <CardTitle>User Growth This Year</CardTitle>
-                      <CardDescription>
-                          A chart showing new user signups per month.
-                      </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                      <ChartContainer config={lineChartConfig} className="h-[300px] w-full">
-                          <LineChart
-                              data={lineChartData}
-                              margin={{ top: 5, right: 20, left: -10, bottom: 5 }}
-                          >
-                               <CartesianGrid vertical={false} />
-                               <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
-                               <YAxis tickLine={false} axisLine={false} tickMargin={8} allowDecimals={false}/>
-                               <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
-                               <Line dataKey="users" type="monotone" stroke="hsl(var(--primary))" strokeWidth={2} dot={true} />
-                          </LineChart>
-                      </ChartContainer>
-                  </CardContent>
-              </Card>
-              <Card>
-                  <CardHeader>
-                      <CardTitle>Users by Source</CardTitle>
-                      <CardDescription>
-                          A breakdown of user acquisition channels.
-                      </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                      <ChartContainer config={pieChartConfig} className="h-[300px] w-full">
-                           <PieChart>
-                            <Tooltip content={<ChartTooltipContent />} />
-                            <Pie
-                              data={pieChartData}
-                              dataKey="value"
-                              nameKey="name"
-                              cx="50%"
-                              cy="50%"
-                              outerRadius={100}
-                              labelLine={false}
-                              label={({ cx, cy, midAngle, innerRadius, outerRadius, percent }) => {
-                                const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
-                                const x = cx + radius * Math.cos(-midAngle * (Math.PI / 180));
-                                const y = cy + radius * Math.sin(-midAngle * (Math.PI / 180));
-                                return (
-                                  <text x={x} y={y} fill="white" textAnchor="middle" dominantBaseline="central">
-                                    {`${((percent || 0) * 100).toFixed(0)}%`}
-                                  </text>
-                                );
-                              }}
-                            >
-                              {pieChartData.map((entry, index) => (
-                                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                              ))}
-                            </Pie>
-                            <Legend />
-                          </PieChart>
-                      </ChartContainer>
-                  </CardContent>
-              </Card>
-            </div>
-          </div>
-      )
+
+            <AnalyticsCharts lineChartData={lineChartData} pieChartData={pieChartData} />
+        </div>
+      );
   };
 
    const renderActivityLog = () => (
     <Card>
       <CardHeader>
-        <CardTitle>Admin Activity Log</CardTitle>
-        <CardDescription>A log of all important actions performed by users.</CardDescription>
+        <CardTitle>Admin & User Live Activity Log</CardTitle>
+        <CardDescription>
+          Real-time record of tool executions, logins, and key user actions.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>User</TableHead>
-              <TableHead>Action</TableHead>
-              <TableHead>Details</TableHead>
-              <TableHead>Date</TableHead>
+              <TableHead>Type</TableHead>
+              <TableHead>User / Visitor</TableHead>
+              <TableHead>Action Details</TableHead>
+              <TableHead className="text-right">Timestamp</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {activityLog.length === 0 && <TableRow><TableCell colSpan={4} className="text-center h-24">No activity yet.</TableCell></TableRow>}
-            {currentActivityLog.map(log => (
-              <TableRow key={log.id}>
-                <TableCell>
-                    <Link href={`/admin/users/${log.userId}`} className="hover:underline">
-                        {log.userName}
-                    </Link>
-                </TableCell>
-                <TableCell>
+            {currentActivityLog.length > 0 ? (
+              currentActivityLog.map((log) => (
+                <TableRow key={log.id}>
+                  <TableCell>
                     <div className="flex items-center gap-2">
-                        {getActivityIcon(log.type)}
-                        <span className="capitalize">{log.type.replace(/_/g, ' ')}</span>
+                      {getActivityIcon(log.type)}
+                      <span className="capitalize text-xs font-medium">{log.type.replace('_', ' ')}</span>
                     </div>
+                  </TableCell>
+                  <TableCell className="font-medium">
+                    {log.userName || 'Anonymous Visitor'}
+                  </TableCell>
+                  <TableCell>
+                    {log.details?.name || 'Activity logged'}
+                  </TableCell>
+                  <TableCell className="text-right text-xs text-muted-foreground">
+                    {new Date(log.timestamp).toLocaleString()}
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={4} className="text-center py-6 text-muted-foreground">
+                  No recent activity logged.
                 </TableCell>
-                <TableCell>{log.details.name}</TableCell>
-                <TableCell>{new Date(log.timestamp).toLocaleString()}</TableCell>
               </TableRow>
-            ))}
+            )}
           </TableBody>
         </Table>
         {totalPages > 1 &&
-          <div className="flex items-center justify-end space-x-2 pt-4">
+          <div className="flex items-center justify-end space-x-2 py-4">
             <Button
               variant="outline"
               size="sm"
@@ -314,13 +266,24 @@ export function AdminAnalyticsClient({ stats, lineChartData, pieChartData, activ
 
   return (
     <div className="flex-1 space-y-4">
-      <header className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight">
-          Analytics Dashboard
-        </h1>
-        <p className="mt-2 text-muted-foreground">
-          A detailed overview of your application's performance.
-        </p>
+      <header className="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-3">
+            Analytics Dashboard
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+              <Radio className="h-3.5 w-3.5 animate-pulse text-emerald-500" />
+              LIVE
+            </span>
+          </h1>
+          <p className="mt-1 text-muted-foreground">
+            A real-time live overview of application performance, active users, tool usage, and user growth.
+          </p>
+        </div>
+
+        <Button onClick={handleManualRefresh} variant="outline" size="sm" className="self-start md:self-auto gap-2">
+          <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+          Refresh Live Data
+        </Button>
       </header>
 
       <div className="space-y-4">

@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Save, Loader2, GitCommitVertical, Percent, Calendar, DollarSign, Users } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getSettings, updateSettings } from '@/ai/flows/settings-management';
+import { clearCache } from '@/ai/flows/utility-actions';
 import { type ReferralSettings } from '@/ai/flows/settings-management.types';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -53,16 +54,17 @@ export default function AffiliateSettingsPage() {
   const handleInputChange = (field: keyof ReferralSettings, value: string | number | boolean) => {
     setSettings(prev => (prev ? { ...prev, [field]: value } : null));
   };
-  
+
   const handleSave = async () => {
     if (!settings) return;
     setIsSaving(true);
     try {
       const result = await updateSettings({ referral: settings });
       if (result.success) {
+        await clearCache();
         toast({
-            title: 'Success!',
-            description: 'Affiliate settings have been saved.',
+            title: 'Affiliate Settings Saved & Live!',
+            description: 'Commission rates, payout threshold, and settings have been updated and are now live in user panel.',
         });
       } else {
         throw new Error(result.message);

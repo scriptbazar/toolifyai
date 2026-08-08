@@ -16,7 +16,7 @@
     --secondary-foreground: 240 10% 3.9%;
     --muted: 0 0% 93%;
     --muted-foreground: 240 3.8% 46.1%;
-    --accent: 262 52% 57%; /* Adjusted to match primary for better consistency */
+    --accent: 262 52% 57%;
     --accent-foreground: 0 0% 98%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
@@ -28,7 +28,7 @@
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
-    --radius: 1rem; /* Increased radius for more modern look */
+    --radius: 1rem;
   }
   .dark {
     --background: 240 10% 3.9%;
@@ -59,6 +59,9 @@
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
   * {
     @apply border-border;
   }
@@ -67,129 +70,159 @@
   }
 }
 
+/* Keyframes Definitions */
+@keyframes shimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes glow-pulse {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50% { opacity: 0.8; transform: scale(1.08); }
+}
+
+@keyframes marquee-left-to-right {
+  from { transform: translateX(-25%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes marquee-right-to-left {
+  from { transform: translateX(0); }
+  to { transform: translateX(-25%); }
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+@keyframes speed-test-sweep {
+  0% { transform: rotate(0deg); }
+  25% { transform: rotate(180deg); }
+  50% { transform: rotate(90deg); }
+  75% { transform: rotate(150deg); }
+  100% { transform: rotate(180deg); }
+}
+
 @layer utilities {
-    @keyframes marquee-left-to-right {
-      from { transform: translateX(-25%); }
-      to { transform: translateX(0); }
-    }
-    .animate-marquee-left-to-right {
-      animation: marquee-left-to-right 60s linear infinite;
-    }
-    
-    @keyframes marquee-right-to-left {
-      from { transform: translateX(0); }
-      to { transform: translateX(-25%); }
-    }
-    .animate-marquee-right-to-left {
-      animation: marquee-right-to-left 60s linear infinite;
-    }
+  .animate-shimmer {
+    background-size: 200% auto;
+    animation: shimmer 6s ease infinite;
+  }
 
-    .faq-accordion-trigger {
-        @apply flex w-full items-center justify-between rounded-lg bg-secondary/30 p-4 text-left font-semibold text-foreground no-underline transition-all;
-    }
-    .faq-accordion-trigger:hover {
-        @apply bg-secondary;
-    }
-    .faq-accordion-trigger[data-state=open] {
-        @apply bg-secondary;
-    }
-    .faq-accordion-trigger > svg {
-        @apply transition-transform duration-300;
-    }
-    .faq-accordion-trigger[data-state=open] > svg {
-        @apply rotate-180;
-    }
+  .animate-float-slow {
+    animation: float-slow 4s ease-in-out infinite;
+  }
 
-    /* Typing Effect Cursor */
-    @keyframes blink {
-      50% {
-        opacity: 0;
-      }
-    }
-    .cursor {
-      display: inline-block;
-      width: 2px;
-      height: 1em;
-      background-color: hsl(var(--primary));
-      margin-left: 4px;
-      animation: blink 1s infinite;
-      vertical-align: middle;
-    }
-    .typing-container {
-      min-height: 1.2em; /* Prevents layout shift */
-    }
+  .animate-glow-pulse {
+    animation: glow-pulse 5s ease-in-out infinite;
+  }
 
-    /* Custom reCAPTCHA styling */
-    .recaptcha-container {
-        @apply flex items-center p-3 rounded-md border bg-gray-50 dark:bg-gray-800;
-    }
-    .recaptcha-checkbox {
-        @apply h-7 w-7 rounded border-gray-400 dark:border-gray-600;
-    }
-    .recaptcha-label {
-        @apply ml-3 text-sm font-medium text-gray-800 dark:text-gray-200;
-    }
-    .recaptcha-logo {
-        @apply ml-auto flex flex-col items-center;
-    }
-    .recaptcha-icon {
-        @apply h-8 w-8 bg-no-repeat bg-center;
-        background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="32" height="32"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm6 10.5c0 .83-.67 1.5-1.5 1.5h-1.76l-1.33 3.33c-.15.39-.53.67-.96.67s-.81-.28-.96-.67L10.16 14h-1.66c-.83 0-1.5-.67-1.5-1.5v-3c0-.83.67-1.5 1.5-1.5h1.34l1.32-3.33c.15-.39.53-.67.96-.67s.81.28.96.67L14.4 6h1.1c.83 0 1.5.67 1.5 1.5v6zM13.5 9c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5z"/></svg>');
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 24 24'%3E%3Cpath fill='%231a73e8' d='M12.93 3.07a1 1 0 0 0-1.86 0L9.75 7.5H6.5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h3.25l1.32 4.43a1 1 0 0 0 1.86 0L14.25 16.5h3.25a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-3.25L12.93 3.07Z'/%3E%3Cpath fill='%239e9e9e' d='M19 8.5A2.5 2.5 0 0 1 16.5 11h-3.33l-1.34-4.44a2.5 2.5 0 0 1 4.87-1.93l.3 1a1.5 1.5 0 0 1 1.4 1.14A2.49 2.49 0 0 1 19 8.5Zm-14 7a2.5 2.5 0 0 1 2.5-2.5h3.33l1.34 4.44a2.5 2.5 0 0 M10.83 13.5H6.5a2.5 2.5 0 0 0 0 5H8.5a2.5 2.5 0 0 1 2.33-3.5Z'/%3E%3C/svg%3E");
-    }
-    .recaptcha-text {
-        @apply text-xs font-semibold text-gray-600 dark:text-gray-400;
-    }
-    .recaptcha-subtext {
-        @apply text-[10px] text-gray-500;
-    }
+  .animate-marquee-left-to-right {
+    animation: marquee-left-to-right 60s linear infinite;
+  }
 
-    /* React Quill Editor Styles */
-    .ql-toolbar {
-        @apply rounded-t-lg border-input bg-muted;
-    }
-    .ql-container {
-        @apply rounded-b-lg border-input;
-    }
-    .ql-editor {
-      min-height: 200px;
-    }
+  .animate-marquee-right-to-left {
+    animation: marquee-right-to-left 60s linear infinite;
+  }
 
-    /* React-Image-Crop Styles */
-    .ReactCrop__crop-selection {
-        border: 2px dashed hsl(var(--primary));
-    }
+  .faq-accordion-trigger {
+    @apply flex w-full items-center justify-between rounded-lg bg-secondary/30 p-4 text-left font-semibold text-foreground no-underline transition-all;
+  }
+  .faq-accordion-trigger:hover {
+    @apply bg-secondary;
+  }
+  .faq-accordion-trigger[data-state=open] {
+    @apply bg-secondary;
+  }
+  .faq-accordion-trigger > svg {
+    @apply transition-transform duration-300;
+  }
+  .faq-accordion-trigger[data-state=open] > svg {
+    @apply rotate-180;
+  }
 
-    /* Custom Scrollbar Styles for Webkit browsers */
-    ::-webkit-scrollbar {
-        width: 0px;
-        height: 0px;
-    }
-    ::-webkit-scrollbar-track {
-        background: transparent;
-    }
-    ::-webkit-scrollbar-thumb {
-        background: hsl(var(--border));
-        border-radius: 10px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-        background: hsl(var(--ring));
-    }
-    /* Custom Scrollbar Styles for Firefox */
-    * {
-        scrollbar-width: none;
-        scrollbar-color: hsl(var(--border)) transparent;
-    }
+  /* Typing Effect Cursor */
+  .cursor {
+    display: inline-block;
+    width: 2px;
+    height: 1em;
+    background-color: hsl(var(--primary));
+    margin-left: 4px;
+    animation: blink 1s infinite;
+    vertical-align: middle;
+  }
+  .typing-container {
+    min-height: 1.2em;
+  }
 
-    /* Speed Test Animation */
-    @keyframes speed-test-sweep {
-        0% { transform: rotate(0deg); }
-        25% { transform: rotate(180deg); }
-        50% { transform: rotate(90deg); }
-        75% { transform: rotate(150deg); }
-        100% { transform: rotate(180deg); }
-    }
-    .animate-speed-test {
-        animation: speed-test-sweep 3s ease-in-out forwards;
-    }
+  /* Custom reCAPTCHA styling */
+  .recaptcha-container {
+    @apply flex items-center p-3 rounded-md border bg-gray-50 dark:bg-gray-800;
+  }
+  .recaptcha-checkbox {
+    @apply h-7 w-7 rounded border-gray-400 dark:border-gray-600;
+  }
+  .recaptcha-label {
+    @apply ml-3 text-sm font-medium text-gray-800 dark:text-gray-200;
+  }
+  .recaptcha-logo {
+    @apply ml-auto flex flex-col items-center;
+  }
+  .recaptcha-icon {
+    @apply h-8 w-8 bg-no-repeat bg-center;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 24 24'%3E%3Cpath fill='%231a73e8' d='M12.93 3.07a1 1 0 0 0-1.86 0L9.75 7.5H6.5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h3.25l1.32 4.43a1 1 0 0 0 1.86 0L14.25 16.5h3.25a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-3.25L12.93 3.07Z'/%3E%3Cpath fill='%239e9e9e' d='M19 8.5A2.5 2.5 0 0 1 16.5 11h-3.33l-1.34-4.44a2.5 2.5 0 0 1 4.87-1.93l.3 1a1.5 1.5 0 0 1 1.4 1.14A2.49 2.49 0 0 1 19 8.5Zm-14 7a2.5 2.5 0 0 1 2.5-2.5h3.33l1.34 4.44a2.5 2.5 0 0 M10.83 13.5H6.5a2.5 2.5 0 0 0 0 5H8.5a2.5 2.5 0 0 1 2.33-3.5Z'/%3E%3C/svg%3E");
+  }
+  .recaptcha-text {
+    @apply text-xs font-semibold text-gray-600 dark:text-gray-400;
+  }
+  .recaptcha-subtext {
+    @apply text-[10px] text-gray-500;
+  }
+
+  /* React Quill Editor Styles */
+  .ql-toolbar {
+    @apply rounded-t-lg border-input bg-muted;
+  }
+  .ql-container {
+    @apply rounded-b-lg border-input;
+  }
+  .ql-editor {
+    min-height: 200px;
+  }
+
+  /* React-Image-Crop Styles */
+  .ReactCrop__crop-selection {
+    border: 2px dashed hsl(var(--primary));
+  }
+
+  /* Custom Scrollbar Styles for Webkit browsers */
+  ::-webkit-scrollbar {
+    width: 0px;
+    height: 0px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 10px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--ring));
+  }
+  /* Custom Scrollbar Styles for Firefox */
+  * {
+    scrollbar-width: none;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+
+  .animate-speed-test {
+    animation: speed-test-sweep 3s ease-in-out forwards;
+  }
 }

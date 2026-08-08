@@ -23,7 +23,7 @@ import { EditToolForm } from '@/app/admin/tools/[id]/EditToolForm';
 import { upsertTool, deleteTool } from '@/ai/flows/tool-management';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription as AlertDialogDesc, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { AdminToolFilters } from '@/app/admin/tools/_components/AdminToolFilters';
+
 
 interface AdminToolTableClientProps {
   allTools: Tool[];
@@ -35,7 +35,7 @@ interface AdminToolTableClientProps {
   totalPages: number;
 }
 
-export function AdminToolTableClient({ allTools, filteredTools, setFilteredTools, onToolUpdate, currentPage, setCurrentPage, totalPages }: AdminToolTableClientProps) {
+export function AdminToolTable({ allTools, filteredTools, setFilteredTools, onToolUpdate, currentPage, setCurrentPage, totalPages }: AdminToolTableClientProps) {
   const router = useRouter();
   const [editingTool, setEditingTool] = React.useState<Tool | null>(null);
   const [isModalOpen, setIsModalOpen] = React.useState(false);
@@ -103,7 +103,6 @@ export function AdminToolTableClient({ allTools, filteredTools, setFilteredTools
 
   return (
     <>
-    <AdminToolFilters allTools={allTools} setFilteredTools={setFilteredTools} />
     <div className="overflow-x-auto mt-6">
         <Table>
             <TableHeader>
@@ -157,7 +156,7 @@ export function AdminToolTableClient({ allTools, filteredTools, setFilteredTools
             <Button
             variant="outline"
             size="sm"
-            onClick={() => setCurrentPage(p => Math.max(p - 1, 1))}
+            onClick={() => setCurrentPage(Math.max(currentPage - 1, 1))}
             disabled={currentPage === 1}
             >
             <ArrowLeft className="mr-2 h-4 w-4" /> Previous
@@ -168,7 +167,7 @@ export function AdminToolTableClient({ allTools, filteredTools, setFilteredTools
             <Button
             variant="outline"
             size="sm"
-            onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))}
+            onClick={() => setCurrentPage(Math.min(currentPage + 1, totalPages))}
             disabled={currentPage === totalPages}
             >
             Next <ArrowRight className="ml-2 h-4 w-4" />

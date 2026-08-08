@@ -41,10 +41,20 @@ export function ReviewForm({ toolId, toolName }: { toolId: string, toolName: str
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
         setUser(firebaseUser);
-        const userDocRef = doc(db, 'users', firebaseUser.uid);
-        const userDocSnap = await getDoc(userDocRef);
-        if (userDocSnap.exists()) {
-          setUserData(userDocSnap.data() as AppUser);
+        try {
+          const userDocRef = doc(db, 'users', firebaseUser.uid);
+          const fetchPromise = getDoc(userDocRef);
+          const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500));
+          const userDocSnap = await Promise.race([fetchPromise, timeoutPromise]);
+          if (userDocSnap && userDocSnap.exists()) {
+            setUserData(userDocSnap.data() as AppUser);
+          } else {
+            const names = firebaseUser.displayName?.split(' ') || ['User', ''];
+            setUserData({ firstName: names[0] || 'User', lastName: names.slice(1).join(' ') || '' });
+          }
+        } catch (e) {
+          const names = firebaseUser.displayName?.split(' ') || ['User', ''];
+          setUserData({ firstName: names[0] || 'User', lastName: names.slice(1).join(' ') || '' });
         }
       }
       setLoading(false);

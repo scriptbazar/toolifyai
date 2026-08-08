@@ -14,16 +14,73 @@ import { AppSettingsSchema, type AppSettings } from './settings-management.types
 import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { placeholderImages } from '@/lib/placeholder-images';
-import { unstable_cache as cache } from 'next/cache';
+import { unstable_cache as cache, revalidatePath } from 'next/cache';
 
 
 const SETTINGS_COLLECTION = 'settings';
 const MAIN_SETTINGS_DOC_ID = 'main';
 
 const defaultFaqSettings = {
-    contactFaqs: [],
-    pricingFaqs: [],
-    affiliateFaqs: [],
+    contactFaqs: [
+      {
+        id: 'faq_contact_1',
+        icon: 'MessageSquare' as const,
+        question: 'How fast does customer support respond?',
+        answer: 'Our support team typically responds to all inquiries within 24 hours. Priority support is provided for Pro and Team subscribers.'
+      },
+      {
+        id: 'faq_contact_2',
+        icon: 'HelpCircle' as const,
+        question: 'How can I report a bug or suggest a feature?',
+        answer: 'You can submit a ticket from your account dashboard or use our Request a Tool page to suggest new utilities.'
+      },
+      {
+        id: 'faq_contact_3',
+        icon: 'Mail' as const,
+        question: 'Do you offer custom enterprise solutions?',
+        answer: 'Yes! Contact us with your custom requirements and our technical team will get back to you with a tailored plan.'
+      }
+    ],
+    pricingFaqs: [
+      {
+        id: 'faq_price_1',
+        icon: 'Zap' as const,
+        question: 'Can I cancel my subscription anytime?',
+        answer: 'Yes, you can cancel your subscription at any time from your account billing settings. You will retain access until the end of your billing cycle.'
+      },
+      {
+        id: 'faq_price_2',
+        icon: 'CreditCard' as const,
+        question: 'What payment methods do you support?',
+        answer: 'We accept all major credit cards, debit cards, PayPal, and UPI for seamless instant subscription.'
+      },
+      {
+        id: 'faq_price_3',
+        icon: 'ShieldCheck' as const,
+        question: 'Is there a free trial for Pro features?',
+        answer: 'We offer free daily credits to try out most tools. Upgrading unlocks unlimited usage, faster processing, and premium AI models.'
+      }
+    ],
+    affiliateFaqs: [
+      {
+        id: 'faq_aff_1',
+        icon: 'DollarSign' as const,
+        question: 'How much commission can I earn?',
+        answer: 'You earn a competitive 20% recurring commission for every paying customer who signs up through your unique referral link.'
+      },
+      {
+        id: 'faq_aff_2',
+        icon: 'Calendar' as const,
+        question: 'When and how are affiliate payouts made?',
+        answer: 'Payouts are processed automatically every month for earnings exceeding the $50 threshold via PayPal or bank transfer.'
+      },
+      {
+        id: 'faq_aff_3',
+        icon: 'Clock' as const,
+        question: 'How long do referral cookies last?',
+        answer: 'Referral cookies are tracked for 30 days. If a user signs up within 30 days of clicking your link, you receive the commission.'
+      }
+    ],
     requestToolFaqs: [
       {
         id: 'faq_req_1',
@@ -145,7 +202,7 @@ const defaultSettings = AppSettingsSchema.parse({
         features: [
           { id: 'f1', text: 'Access to basic tools' },
           { id: 'f2', text: '5 AI generations per day' },
-          { id: 'f3', text: 'Community support' },
+          { id: 'f3', text: 'Standard Email Support' },
           { id: 'f4', text: 'Ad-supported experience' },
         ],
         isPopular: false,
@@ -218,81 +275,81 @@ const defaultSettings = AppSettingsSchema.parse({
   },
   homepage: {
     steps: [
-    {
-      id: 'step1',
-      icon: 'MousePointerClick' as const,
-      title: 'Choose a Tool',
-      description: 'Browse our extensive collection and select the tool that fits your needs.',
-    },
-    {
-      id: 'step2',
-      icon: 'Database' as const,
-      title: 'Input Your Data',
-      description: 'Upload your file, paste your text, or enter the required information.',
-    },
-    {
-      id: 'step3',
-      icon: 'Wand2' as const,
-      title: 'Get Results',
-      description: 'Our tool will process your request instantly, providing you with the output you need.',
-    },
-    {
-      id: 'step4',
-      icon: 'Download' as const,
-      title: 'Download & Share',
-      description: 'Easily download your results or share them with others in just a click.',
-    },
-  ],
-  features: [
-    {
-      id: 'feat1',
-      icon: 'LifeBuoy' as const,
-      title: '24/7 Support',
-      description: 'Our dedicated support team is available around the clock to assist you with any questions or issues.',
-    },
-    {
-      id: 'feat2',
-      icon: 'Wand2' as const,
-      title: 'Wide Range of Tools',
-      description: 'From content creation to technical utilities, find everything you need in one convenient platform.',
-    },
-    {
-      id: 'feat3',
-      icon: 'MessageSquare' as const,
-      title: 'Live Chat',
-      description: 'Get instant help and support from our team through live chat.',
-    },
-    {
-      id: 'feat4',
-      icon: 'Users' as const,
-      title: 'Community',
-      description: 'Join our community to share ideas, get feedback, and connect with other users.',
-    },
-    {
-      id: 'feat5',
-      icon: 'Gem' as const,
-      title: 'High-quality Output',
-      description: 'Get crisp, clear, and accurate results without compromising on quality.',
-    },
-    {
-      id: 'feat6',
-      icon: 'MousePointerClick' as const,
-      title: 'User-friendly Interface',
-      description: 'Our tools are designed to be intuitive and easy to use for everyone, regardless of technical skill.',
-    },
-    {
-      id: 'feat7',
-      icon: 'Bot' as const,
-      title: 'AI-Powered Tools',
-      description: 'Leverage the power of artificial intelligence to automate tasks and unlock new creative possibilities.',
-    },
-    {
-      id: 'feat8',
-      icon: 'ShieldCheck' as const,
-      title: 'Secure & Reliable',
-      description: 'Your data is always safe and protected with our robust security measures and reliable infrastructure.',
-    },
-  ],
+      {
+        id: 'step1',
+        icon: 'Wrench' as const,
+        title: 'Select a Tool',
+        description: 'Pick from 160+ utilities for AI, images, PDF, and developer tools.',
+      },
+      {
+        id: 'step2',
+        icon: 'Layers' as const,
+        title: 'Input Your Data',
+        description: 'Upload a file, paste text, or enter your prompt or requirements.',
+      },
+      {
+        id: 'step3',
+        icon: 'Zap' as const,
+        title: 'Process Instantly',
+        description: 'High-speed cloud engines process your task in milliseconds.',
+      },
+      {
+        id: 'step4',
+        icon: 'CheckCircle2' as const,
+        title: 'Download & Share',
+        description: 'Get your output instantly — zero watermarks, zero waiting.',
+      },
+    ],
+    features: [
+      {
+        id: 'feat1',
+        icon: 'Gem' as const,
+        title: 'High-Quality Output',
+        description: 'Crisp, clear, accurate results every time without compromising quality.',
+      },
+      {
+        id: 'feat2',
+        icon: 'MousePointerClick' as const,
+        title: 'User-Friendly Design',
+        description: 'Intuitive interface designed for everyone — no technical skill needed.',
+      },
+      {
+        id: 'feat3',
+        icon: 'Bot' as const,
+        title: 'AI-Powered Tools',
+        description: 'Harness the power of AI to automate tasks and unlock creative possibilities.',
+      },
+      {
+        id: 'feat4',
+        icon: 'ShieldCheck' as const,
+        title: 'Secure & Reliable',
+        description: 'Your data stays safe with enterprise-grade security and reliable infrastructure.',
+      },
+      {
+        id: 'feat5',
+        icon: 'LifeBuoy' as const,
+        title: '24/7 Availability',
+        description: 'Access all tools anytime, anywhere from any device around the clock.',
+      },
+      {
+        id: 'feat6',
+        icon: 'Wand2' as const,
+        title: 'Wide Tool Range',
+        description: 'From content creation to developer utilities — everything in one platform.',
+      },
+      {
+        id: 'feat7',
+        icon: 'Zap' as const,
+        title: 'Lightning Fast',
+        description: 'Optimized serverless architecture ensures sub-second processing speeds.',
+      },
+      {
+        id: 'feat8',
+        icon: 'Sparkles' as const,
+        title: 'Free Access',
+        description: 'Enjoy essential utilities completely free with optional Pro upgrades.',
+      },
+    ],
   },
   referral: {
     isReferralEnabled: true,
@@ -335,14 +392,16 @@ function deepMerge<T extends object, U extends object>(target: T, source: U): T 
   let output = { ...target } as any;
 
   if (isObject(target) && isObject(source)) {
-    Object.keys(source).forEach(key => {
-      if (isObject(source[key])) {
-        if (!(key in target))
-          Object.assign(output, { [key]: source[key] });
+    const src = source as any;
+    const tgt = target as any;
+    Object.keys(src).forEach(key => {
+      if (isObject(src[key])) {
+        if (!(key in tgt))
+          Object.assign(output, { [key]: src[key] });
         else
-          output[key] = deepMerge(target[key as keyof T] as any, source[key]);
+          output[key] = deepMerge(tgt[key] as any, src[key]);
       } else {
-        Object.assign(output, { [key]: source[key] });
+        Object.assign(output, { [key]: src[key] });
       }
     });
   }
@@ -363,9 +422,14 @@ export const getSettings = cache(async (): Promise<AppSettings> => {
         // Deep merge defaults with database data to ensure all properties are present
         const mergedSettings = deepMerge(defaultSettings, dbData);
 
-        // Convert date strings to Date objects if they exist
+        // Convert date strings to Date objects safely if they exist
         if (mergedSettings?.general?.security?.maintenanceModeUntil) {
-            mergedSettings.general.security.maintenanceModeUntil = new Date(mergedSettings.general.security.maintenanceModeUntil);
+            const dateVal = new Date(mergedSettings.general.security.maintenanceModeUntil);
+            if (!isNaN(dateVal.getTime())) {
+                mergedSettings.general.security.maintenanceModeUntil = dateVal.toISOString();
+            } else {
+                delete mergedSettings.general.security.maintenanceModeUntil;
+            }
         }
 
         const parsedData = AppSettingsSchema.safeParse(mergedSettings);
@@ -381,7 +445,7 @@ export const getSettings = cache(async (): Promise<AppSettings> => {
         // On any error, return the hardcoded default settings to prevent the app from crashing.
         return defaultSettings;
     }
-}, ['settings'], { revalidate: 3600 });
+}, ['settings'], { revalidate: 10, tags: ['settings'] });
 
 
 /**
@@ -399,10 +463,50 @@ export async function updateSettings(newSettings: Partial<AppSettings>): Promise
     const docRef = adminDb.collection(SETTINGS_COLLECTION).doc(MAIN_SETTINGS_DOC_ID);
     
     // Using set with merge: true will perform a deep merge in Firestore.
-    // This is much safer than trying to merge manually on the client.
     await docRef.set(newSettings, { merge: true });
+
+    // Instantly purge Next.js settings cache & revalidate all pages so FAQs, Plans, and settings sync immediately
+    try {
+      revalidatePath('/', 'layout');
+      revalidatePath('/contact-us');
+      revalidatePath('/pricing');
+      revalidatePath('/manage-subscription');
+      revalidatePath('/affiliate-program');
+      revalidatePath('/request-a-tool');
+      revalidatePath('/admin/settings/faqs');
+      revalidatePath('/admin/settings/plan');
+      revalidatePath('/admin/dashboard');
+      revalidatePath('/admin/analytics');
+    } catch (rErr) {
+      console.warn('Revalidation warning:', rErr);
+    }
+
+    // Sync updated Google API key to process.env and .env.local file
+    const newApiKey = (newSettings as any).apiKeys?.googleApiKey || (newSettings as any).general?.apiKeys?.googleApiKey;
+    if (newApiKey && typeof newApiKey === 'string' && newApiKey.trim()) {
+        const keyVal = newApiKey.trim();
+        process.env.GEMINI_API_KEY = keyVal;
+        process.env.GOOGLE_GENAI_API_KEY = keyVal;
+        
+        try {
+            const fs = await import('fs');
+            const path = await import('path');
+            const envPath = path.join(process.cwd(), '.env.local');
+            if (fs.existsSync(envPath)) {
+                let content = fs.readFileSync(envPath, 'utf8');
+                if (content.includes('GEMINI_API_KEY=')) {
+                    content = content.replace(/GEMINI_API_KEY=.*/g, `GEMINI_API_KEY=${keyVal}`);
+                } else {
+                    content += `\nGEMINI_API_KEY=${keyVal}\n`;
+                }
+                fs.writeFileSync(envPath, content, 'utf8');
+            }
+        } catch (envErr) {
+            console.warn('Could not rewrite .env.local file:', envErr);
+        }
+    }
     
-    return { success: true, message: "Settings updated successfully. Use the 'Clear Cache' button to apply changes immediately." };
+    return { success: true, message: "Settings updated & API keys synced successfully!" };
   } catch (error: any) {
     console.error("Error updating settings:", error);
     if (error instanceof z.ZodError) {

@@ -2,6 +2,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { useForm, useFieldArray, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -14,6 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { PlusCircle, Trash2, Edit, Save, Loader2, X, MoreHorizontal, CheckCircle, XCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getSettings, updateSettings } from '@/ai/flows/settings-management';
+import { clearCache } from '@/ai/flows/utility-actions';
 import {
   PlanSchema,
   PlanFeatureSchema,
@@ -147,13 +149,17 @@ export default function PlanManagementPage() {
   };
 
 
+  const router = useRouter();
+
   const handleSave = async (updatedPlans: Plan[]) => {
     setIsSaving(true);
     try {
       await updateSettings({ plan: { plans: updatedPlans } });
+      await clearCache();
+      router.refresh();
       toast({
-        title: 'Success!',
-        description: 'Plan settings have been saved.',
+        title: 'Success & Live Synced! 🎉',
+        description: 'Plan changes saved and updated live across Website and User Panel.',
       });
     } catch (error: any) {
       console.error('Failed to save plans:', error);

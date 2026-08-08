@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,12 +23,7 @@ interface jsPDFWithAutoTable extends jsPDF {
     autoTable: (options: UserOptions) => void;
 }
 
-const PieChart = dynamic(() => import('recharts').then(mod => mod.PieChart), { ssr: false });
-const Pie = dynamic(() => import('recharts').then(mod => mod.Pie), { ssr: false });
-const Cell = dynamic(() => import('recharts').then(mod => mod.Cell), { ssr: false });
-const Tooltip = dynamic(() => import('recharts').then(mod => mod.Tooltip), { ssr: false });
-const Legend = dynamic(() => import('recharts').then(mod => mod.Legend), { ssr: false });
-const ResponsiveContainer = dynamic(() => import('recharts').then(mod => mod.ResponsiveContainer), { ssr: false });
+import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
 
 interface ScheduleItem {
@@ -55,6 +50,11 @@ export function LoanCalculator() {
   const [totalInterest, setTotalInterest] = useState<number | null>(null);
   const [schedule, setSchedule] = useState<ScheduleItem[]>([]);
   const [gstAmount, setGstAmount] = useState<number | null>(null);
+
+  useEffect(() => {
+    calculateLoan();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   
   const currencySymbols: {[key: string]: string} = {
       'INR': '₹',
@@ -427,7 +427,7 @@ export function LoanCalculator() {
                                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                                 ))}
                             </Pie>
-                            <Tooltip formatter={(value: number) => formatCurrency(value)} />
+                            <Tooltip formatter={(value: any) => formatCurrency(Number(value))} />
                             <Legend layout="horizontal" verticalAlign="bottom" align="center" />
                         </PieChart>
                     </ResponsiveContainer>

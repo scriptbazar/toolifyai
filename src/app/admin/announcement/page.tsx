@@ -15,6 +15,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { useToast } from '@/hooks/use-toast';
 import { Wand2, Send, Loader2, Eye } from 'lucide-react';
 import { generateAnnouncement, saveAnnouncement } from '@/ai/flows/announcement-flow';
+import { clearCache } from '@/ai/flows/utility-actions';
 import {
   Dialog,
   DialogContent,
@@ -79,15 +80,16 @@ export default function AnnouncementPage() {
       setIsGenerating(false);
     }
   };
-  
+
   const handlePublish = async (values: AnnouncementFormValues) => {
     setIsSending(true);
     try {
         const result = await saveAnnouncement(values);
         if (result.success) {
+            await clearCache();
             toast({
-                title: "Announcement Published!",
-                description: "Your announcement has been saved and will be sent as a notification to users.",
+                title: "Announcement Published Live! 🚀",
+                description: "Your announcement has been saved and is now visible to all users in real time.",
             });
             form.reset();
         } else {

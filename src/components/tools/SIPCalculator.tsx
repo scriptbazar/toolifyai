@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -36,6 +36,11 @@ export function SIPCalculator() {
 
     const [result, setResult] = useState<SipResult | null>(null);
     const { toast } = useToast();
+
+    useEffect(() => {
+        calculateSIP();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const formatCurrency = (value: number) => {
         return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value);

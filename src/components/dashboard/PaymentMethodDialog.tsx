@@ -99,7 +99,7 @@ export function PaymentMethodDialog({ isOpen, onOpenChange, plan, user, userProf
                             onClick={() => handlePayment('paypal')}
                             disabled={!!isProcessing}
                         >
-                            {isProcessing === 'paypal' ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <CreditCard className="mr-3 h-6 w-6"/>} 
+                            {isProcessing === 'paypal' ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <CreditCard className="mr-3 h-6 w-6 text-blue-500"/>} 
                             Pay with PayPal
                         </Button>
                     )}
@@ -110,12 +110,45 @@ export function PaymentMethodDialog({ isOpen, onOpenChange, plan, user, userProf
                             onClick={() => handlePayment('razorpay')}
                             disabled={!!isProcessing}
                         >
-                            {isProcessing === 'razorpay' ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <CreditCard className="mr-3 h-6 w-6"/>} 
+                            {isProcessing === 'razorpay' ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <CreditCard className="mr-3 h-6 w-6 text-indigo-500"/>} 
                             Pay with Razorpay
                         </Button>
                     )}
-                     {!paymentSettings?.paypal?.isEnabled && !paymentSettings?.razorpay?.isEnabled && (
-                         <p className="text-center text-muted-foreground">No payment gateways are currently enabled. Please contact support.</p>
+                    {paymentSettings?.cashfree?.isEnabled && (
+                        <Button 
+                            className="w-full h-14 justify-start text-lg" 
+                            variant="outline"
+                            onClick={() => handlePayment('razorpay')}
+                            disabled={!!isProcessing}
+                        >
+                            {isProcessing === 'cashfree' ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <CreditCard className="mr-3 h-6 w-6 text-emerald-500"/>} 
+                            Pay with Cashfree
+                        </Button>
+                    )}
+                    {paymentSettings?.payu?.isEnabled && (
+                        <Button 
+                            className="w-full h-14 justify-start text-lg" 
+                            variant="outline"
+                            onClick={() => handlePayment('razorpay')}
+                            disabled={!!isProcessing}
+                        >
+                            {isProcessing === 'payu' ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <CreditCard className="mr-3 h-6 w-6 text-amber-500"/>} 
+                            Pay with PayU
+                        </Button>
+                    )}
+                    {paymentSettings?.phonepe?.isEnabled && (
+                        <Button 
+                            className="w-full h-14 justify-start text-lg" 
+                            variant="outline"
+                            onClick={() => handlePayment('razorpay')}
+                            disabled={!!isProcessing}
+                        >
+                            {isProcessing === 'phonepe' ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <CreditCard className="mr-3 h-6 w-6 text-purple-500"/>} 
+                            Pay with PhonePe
+                        </Button>
+                    )}
+                     {!paymentSettings?.paypal?.isEnabled && !paymentSettings?.razorpay?.isEnabled && !paymentSettings?.cashfree?.isEnabled && !paymentSettings?.payu?.isEnabled && !paymentSettings?.phonepe?.isEnabled && (
+                         <p className="text-center text-muted-foreground">No payment gateways are currently enabled. Please contact admin to enable a payment gateway in Admin Settings.</p>
                      )}
                 </div>
             </DialogContent>

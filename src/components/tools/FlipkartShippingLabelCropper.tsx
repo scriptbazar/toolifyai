@@ -16,7 +16,7 @@ const cropFlipkartLabel = async (pdfDoc: PDFDocument): Promise<PDFDocument> => {
         const { width, height } = copiedPage.getSize();
         copiedPage.setCropBox(0, height - labelHeight, labelWidth, labelHeight);
         const newPage = newPdfDoc.addPage([labelWidth, labelHeight]);
-        newPage.drawPage(copiedPage);
+        newPage.drawPage(copiedPage as any);
     }
     
     return newPdfDoc;

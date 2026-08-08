@@ -1,17 +1,17 @@
 
-import { cookies } from 'next/headers';
-import { type NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 
 export async function POST() {
   try {
-    // Clear the session cookie
-    await cookies().set('session', '', {
+    // Clear the session cookie via NextResponse (Next.js 16 compatible)
+    const response = NextResponse.json({ success: true });
+    response.cookies.set('session', '', {
       maxAge: -1,
       path: '/',
     });
-    return Response.json({ success: true });
+    return response;
   } catch (error) {
     console.error('Session logout error:', error);
-    return Response.json({ error: 'Failed to clear session' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to clear session' }, { status: 500 });
   }
 }

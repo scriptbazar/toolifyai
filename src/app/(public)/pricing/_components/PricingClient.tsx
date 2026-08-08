@@ -12,6 +12,7 @@ import type { Plan, FaqItem } from '@/ai/flows/settings-management.types';
 import * as Icons from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
 
 interface PricingClientProps {
     plans: Plan[];
@@ -23,7 +24,21 @@ export function PricingClient({ plans, faqs }: PricingClientProps) {
     const { user } = useAuth();
     const router = useRouter();
 
+    const { toast } = useToast();
+
     const handleUpgradeClick = (plan: Plan) => {
+        const userAny = user as any;
+        const isAdmin = userAny?.role === 'admin';
+        
+        if (isAdmin) {
+            toast({
+                title: "Admin Account Active",
+                description: "As an Administrator, you already have full unlimited access to all Pro features and tools!",
+            });
+            router.push('/admin/dashboard');
+            return;
+        }
+
         if (user) {
             router.push('/manage-subscription');
         } else {

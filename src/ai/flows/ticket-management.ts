@@ -9,6 +9,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { ai } from '@/ai/genkit';
 import { getStorage } from 'firebase-admin/storage';
 import { type Ticket, type TicketMessage, type CreateTicketInput, type AddReplyInput, type UpdateTicketDetailsInput, TicketMessageSchema, CreateTicketInputSchema, AddReplyInputSchema, UpdateTicketDetailsInputSchema } from './ticket-management.types';
+import { revalidatePath } from 'next/cache';
 
 /**
  * Creates a new support ticket in Firestore.
@@ -52,6 +53,8 @@ export async function createTicket(input: CreateTicketInput): Promise<{ success:
             messages: [initialMessage, automatedReply],
         });
         
+        revalidatePath('/my-tickets');
+        revalidatePath('/admin/ticket-management');
         return { success: true, message: 'Ticket created successfully.' };
     } catch (error: any) {
         console.error("Error creating ticket:", error);
@@ -139,7 +142,6 @@ export async function getTicketsByUser(userId: string): Promise<Ticket[]> {
         const adminDb = getAdminDb();
         const snapshot = await adminDb.collection('tickets')
             .where('userId', '==', userId)
-            .orderBy('lastUpdated', 'desc')
             .get();
 
         if (snapshot.empty) return [];
@@ -152,7 +154,7 @@ export async function getTicketsByUser(userId: string): Promise<Ticket[]> {
              return { ...data, id: doc.id, createdAt, lastUpdated, expiresAt } as Ticket;
         });
         
-        return tickets;
+        return tickets.sort((a, b) => new Date(b.lastUpdated).getTime() - new Date(a.lastUpdated).getTime());
     } catch (error) {
         console.error(`Error fetching tickets for user ${userId}:`, error);
         return [];
@@ -174,6 +176,8 @@ export async function addTicketReply(input: AddReplyInput): Promise<{ success: b
             lastUpdated: FieldValue.serverTimestamp(),
         });
         
+        revalidatePath('/my-tickets');
+        revalidatePath('/admin/ticket-management');
         return { success: true, message: 'Reply added successfully.' };
     } catch (error: any) {
          console.error(`Error adding reply to ticket ${input.ticketId}:`, error);
@@ -199,6 +203,8 @@ export async function updateTicketDetails(input: UpdateTicketDetailsInput): Prom
 
         await ticketRef.update(updatePayload);
         
+        revalidatePath('/my-tickets');
+        revalidatePath('/admin/ticket-management');
         return { success: true, message: 'Ticket details updated.' };
     } catch (error: any) {
         console.error(`Error updating ticket ${input.ticketId}:`, error);
@@ -223,8 +229,8 @@ export async function generateTicketContent(input: z.infer<typeof GenerateTicket
 
 const generateTicketContentPrompt = ai.definePrompt({
   name: 'generateTicketContentPrompt',
-  input: { schema: GenerateTicketContentInputSchema },
-  output: { schema: GenerateTicketContentOutputSchema },
+  input: { schema: GenerateTicketContentInputSchema as any },
+  output: { schema: GenerateTicketContentOutputSchema as any },
   config: {
     responseMimeType: "application/json",
   },
@@ -243,8 +249,8 @@ Generate a detailed support message based on this summary.`,
 const generateTicketContentFlow = ai.defineFlow(
   {
     name: 'generateTicketContentFlow',
-    inputSchema: GenerateTicketContentInputSchema,
-    outputSchema: GenerateTicketContentOutputSchema,
+    inputSchema: GenerateTicketContentInputSchema as any,
+    outputSchema: GenerateTicketContentOutputSchema as any,
   },
   async (input) => {
     const { output } = await generateTicketContentPrompt(input);

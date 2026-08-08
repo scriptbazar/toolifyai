@@ -62,10 +62,10 @@ export function FileEncryptionDecryption() {
                 let processedFileName;
 
                 if (mode === 'encrypt') {
-                    processedData = CryptoJS.AES.encrypt(wordArray, password).toString();
+                    processedData = CryptoJS.AES.encrypt(wordArray as any, password).toString();
                     processedFileName = `encrypted-${file.name}`;
                 } else { // decrypt
-                    const decrypted = CryptoJS.AES.decrypt(CryptoJS.lib.WordArray.create(new TextDecoder().decode(arrayBuffer) as any), password);
+                    const decrypted = CryptoJS.AES.decrypt(new TextDecoder().decode(arrayBuffer), password);
                     const typedArray = convertWordArrayToUint8Array(decrypted);
                     processedData = typedArray;
                     processedFileName = file.name.startsWith('encrypted-') ? file.name.replace('encrypted-', '') : `decrypted-${file.name}`;

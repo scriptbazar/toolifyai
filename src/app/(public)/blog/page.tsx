@@ -1,7 +1,10 @@
+export const dynamic = 'force-dynamic';
+
 import { Button } from '@/components/ui/button';
 import { BlogPostCard } from '@/components/common/BlogPostCard';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { getPosts, type Post } from '@/ai/flows/blog-management';
+import { getPosts } from '@/ai/flows/blog-management';
+import type { Post } from '@/ai/flows/blog-management.types';
 import Link from 'next/link';
 import { placeholderImages } from '@/lib/placeholder-images';
 
@@ -38,8 +41,8 @@ export default async function BlogPage({ searchParams }: { searchParams?: { page
                             category={post.category}
                             title={post.title}
                             description={post.content.substring(0, 100) + '...'}
-                            imageUrl={post.imageUrl || placeholderImages.blog.default.src}
-                            imageHint={post.imageHint || placeholderImages.blog.default.hint}
+                            imageUrl={post.imageUrl || '/placeholder.png'}
+                            imageHint={post.imageHint || ''}
                             href={`/blog/${post.slug}`}
                         />
                     ))}

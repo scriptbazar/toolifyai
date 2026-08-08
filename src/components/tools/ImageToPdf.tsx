@@ -31,9 +31,14 @@ export function ImageToPdf() {
 
     const imageFiles = Array.from(selectedFiles).filter(file => file.type.startsWith('image/'));
     
-    if (imageFiles.length === 0) {
-        toast({ title: 'No valid image files selected.', variant: 'destructive'});
-        return;
+    const totalSize = imageFiles.reduce((acc, f) => acc + f.size, 0);
+    if (totalSize > 50 * 1024 * 1024) {
+      toast({
+        title: 'Files Too Large',
+        description: 'Total image batch size exceeds 50MB. Please select smaller images for smooth processing.',
+        variant: 'destructive',
+      });
+      return;
     }
 
     const newFilesWithPreview = imageFiles.map(file => ({

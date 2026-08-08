@@ -6,7 +6,7 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import { FieldValue, Timestamp, type Query } from 'firebase-admin/firestore';
 import { z } from 'zod';
-import { unstable_cache as cache } from 'next/cache';
+import { unstable_cache as cache, revalidatePath } from 'next/cache';
 import { CommentSchema, PostSchema, CategorySchema, CommentStatusSchema, type CommentStatus, type Comment, type Post, type Category } from './blog-management.types';
 
 const POSTS_COLLECTION = 'blogPosts';
@@ -91,6 +91,35 @@ export async function getComments(): Promise<Comment[]> {
 }
 
 /**
+ * Adds a new comment to Firestore. Status defaults to 'pending' for moderation.
+ */
+export async function addComment(commentData: {
+    authorId: string;
+    authorName: string;
+    authorEmail: string;
+    authorAvatar: string;
+    comment: string;
+    postId: string;
+    postTitle: string;
+}): Promise<{ success: boolean; message: string }> {
+    const adminDb = getAdminDb();
+    if (!adminDb) return { success: false, message: 'Database not initialized.' };
+    try {
+        await adminDb.collection(COMMENTS_COLLECTION).add({
+            ...commentData,
+            status: 'pending',
+            submittedOn: FieldValue.serverTimestamp(),
+        });
+        return { success: true, message: 'Comment submitted for moderation.' };
+    } catch (error: any) {
+        console.error('Error adding comment:', error);
+        return { success: false, message: error.message || 'Could not submit comment.' };
+    }
+}
+
+
+
+/**
  * Updates the status of a blog comment.
  * @param {string} commentId - The ID of the comment to update.
  * @param {CommentStatus} status - The new status ('approved' or 'rejected').
@@ -130,18 +159,17 @@ export async function upsertPost(postData: Partial<Omit<Post, 'id' | 'createdAt'
       // Update existing post
       const postRef = adminDb.collection(POSTS_COLLECTION).doc(id);
       const currentDoc = await postRef.get();
-      const wasPublished = currentDoc.exists() && currentDoc.data()?.status === 'Published';
+      const wasPublished = currentDoc.exists && currentDoc.data()?.status === 'Published';
 
       const updateData: { [key: string]: any } = {
           ...data,
       };
       
       // Only set publishedAt if the status is changing to 'Published' for the first time
-      if (data.status === 'Published' && !wasPublished) {
-        updateData.publishedAt = FieldValue.serverTimestamp();
-      }
-
       await postRef.update(updateData);
+      revalidatePath('/blog');
+      revalidatePath('/');
+      revalidatePath('/blog/[slug]', 'page');
       return { success: true, message: 'Post updated successfully.', postId: id };
     } else {
       // Add new post
@@ -154,6 +182,9 @@ export async function upsertPost(postData: Partial<Omit<Post, 'id' | 'createdAt'
         newPostData.publishedAt = FieldValue.serverTimestamp();
       }
       await postRef.set(newPostData);
+      revalidatePath('/blog');
+      revalidatePath('/');
+      revalidatePath('/blog/[slug]', 'page');
       return { success: true, message: 'Post created successfully.', postId: postRef.id };
     }
   } catch (error: any) {
@@ -176,6 +207,9 @@ export async function deletePost(postId: string): Promise<{ success: boolean; me
   try {
     const postRef = adminDb.collection(POSTS_COLLECTION).doc(postId);
     await postRef.update({ status: 'Trash' });
+    revalidatePath('/blog');
+    revalidatePath('/');
+    revalidatePath('/blog/[slug]', 'page');
     return { success: true, message: 'Post moved to trash.' };
   } catch (error: any) {
     console.error(`Error deleting post ${postId}:`, error);

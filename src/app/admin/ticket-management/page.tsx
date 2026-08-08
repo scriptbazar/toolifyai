@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useMemo, type FormEvent } from 'react';
+import { useState, useEffect, useMemo, useRef, type FormEvent } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,7 +18,11 @@ import {
   Save,
   User,
   X,
+  Wifi,
+  WifiOff,
 } from 'lucide-react';
+import { db } from '@/lib/firebase';
+import { collection, query, onSnapshot, Timestamp } from 'firebase/firestore';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDesc, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
@@ -30,6 +34,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { getTickets, addTicketReply, updateTicketDetails } from '@/ai/flows/ticket-management';
+import { clearCache } from '@/ai/flows/utility-actions';
 import type { Ticket, TicketMessage, TicketPriority, TicketStatus } from '@/ai/flows/ticket-management.types';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -62,27 +67,124 @@ export default function TicketManagementPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isLive, setIsLive] = useState(false);
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
   const [replyText, setReplyText] = useState('');
   const [isReplying, setIsReplying] = useState(false);
+  const [newIds, setNewIds] = useState<Set<string>>(new Set());
   const { toast } = useToast();
+  const isFirstLoad = useRef(true);
+  const prevIds = useRef<Set<string>>(new Set());
 
-  const fetchTickets = async () => {
-    setLoading(true);
-    try {
-        const fetchedTickets = await getTickets();
-        setTickets(fetchedTickets);
-    } catch (error) {
-        console.error("Failed to fetch tickets:", error);
-        toast({ title: 'Error', description: 'Could not load tickets.', variant: 'destructive' });
-    } finally {
-        setLoading(false);
-    }
-  }
-
+  // ── Real-time Firestore listener for tickets ──────────────────────────────
   useEffect(() => {
-    fetchTickets();
-  }, []);
+    const q = query(collection(db, 'tickets'));
+
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const incoming: Ticket[] = snapshot.docs.map(doc => {
+          const data = doc.data();
+          let lastUpdated: string;
+          if (data.lastUpdated instanceof Timestamp) {
+            lastUpdated = data.lastUpdated.toDate().toISOString();
+          } else if (data.lastUpdated?.seconds) {
+            lastUpdated = new Date(data.lastUpdated.seconds * 1000).toISOString();
+          } else {
+            lastUpdated = new Date().toISOString();
+          }
+
+          let createdAt: string;
+          if (data.createdAt instanceof Timestamp) {
+            createdAt = data.createdAt.toDate().toISOString();
+          } else if (data.createdAt?.seconds) {
+            createdAt = new Date(data.createdAt.seconds * 1000).toISOString();
+          } else {
+            createdAt = lastUpdated;
+          }
+
+          let expiresAt: string;
+          if (data.expiresAt instanceof Timestamp) {
+            expiresAt = data.expiresAt.toDate().toISOString();
+          } else if (data.expiresAt?.seconds) {
+            expiresAt = new Date(data.expiresAt.seconds * 1000).toISOString();
+          } else {
+            expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+          }
+
+          return {
+            id: doc.id,
+            subject: data.subject || 'Support Request',
+            status: (data.status as TicketStatus) || 'Open',
+            priority: (data.priority as TicketPriority) || 'Medium',
+            createdAt,
+            lastUpdated,
+            expiresAt,
+            userId: data.userId || '',
+            user: {
+              name: data.user?.name || data.userName || 'Member',
+              email: data.user?.email || data.userEmail || 'user@example.com',
+              avatar: data.user?.avatar || `https://i.pravatar.cc/150?u=${doc.id}`,
+            },
+            messages: Array.isArray(data.messages) ? data.messages.map((m: any) => ({
+              author: m.author || 'user',
+              name: m.name || 'User',
+              avatar: m.avatar || `https://i.pravatar.cc/150?u=${m.name || 'user'}`,
+              text: m.text || '',
+              timestamp: typeof m.timestamp === 'string' ? m.timestamp : new Date().toISOString(),
+            })) : [],
+          };
+        });
+
+        // Sort descending by lastUpdated
+        incoming.sort((a, b) => new Date(b.lastUpdated).getTime() - new Date(a.lastUpdated).getTime());
+
+        // Detect new tickets
+        if (!isFirstLoad.current) {
+          const freshIds = new Set<string>();
+          incoming.forEach(t => {
+            if (!prevIds.current.has(t.id)) {
+              freshIds.add(t.id);
+            }
+          });
+
+          if (freshIds.size > 0) {
+            setNewIds(prev => new Set([...prev, ...freshIds]));
+            toast({
+              title: '🎫 New Ticket Received!',
+              description: `${freshIds.size} new support ticket${freshIds.size > 1 ? 's' : ''} submitted in real-time.`,
+            });
+            setTimeout(() => {
+              setNewIds(prev => {
+                const next = new Set(prev);
+                freshIds.forEach(id => next.delete(id));
+                return next;
+              });
+            }, 8000);
+          }
+        }
+
+        prevIds.current = new Set(incoming.map(t => t.id));
+        isFirstLoad.current = false;
+        setTickets(incoming);
+        setLoading(false);
+        setIsLive(true);
+
+        // Keep currently selected ticket updated with live messages
+        if (selectedTicket) {
+          const fresh = incoming.find(t => t.id === selectedTicket.id);
+          if (fresh) setSelectedTicket(fresh);
+        }
+      },
+      (error) => {
+        console.error('tickets onSnapshot error:', error);
+        setLoading(false);
+        setIsLive(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [toast]);
 
   const tabs: { id: TicketStatus | 'all'; label: string; icon: React.ElementType }[] = [
     { id: 'all', label: 'All', icon: Inbox },
@@ -116,7 +218,8 @@ export default function TicketManagementPage() {
         };
 
         await addTicketReply({ ticketId: selectedTicket.id, message: newReply });
-        
+        await clearCache();
+
         let updatedTicket = { ...selectedTicket, messages: [...selectedTicket.messages, newReply] };
 
         // If ticket is open, move it to in-progress and update its lastUpdated time
@@ -131,7 +234,7 @@ export default function TicketManagementPage() {
         setTickets(prev => prev.map(t => t.id === selectedTicket.id ? updatedTicket : t));
         setSelectedTicket(updatedTicket);
         setReplyText('');
-        toast({ title: 'Reply Sent!', description: 'Your reply has been added to the ticket.' });
+        toast({ title: 'Reply Sent & Live!', description: 'Your reply has been added and updated in user panel.' });
     } catch (error: any) {
          toast({ title: 'Error Sending Reply', description: error.message, variant: 'destructive' });
     } finally {
@@ -150,7 +253,8 @@ export default function TicketManagementPage() {
 
     try {
         await updateTicketDetails({ ticketId, ...updates });
-        toast({ title: 'Ticket Updated', description: 'Changes have been saved.' });
+        await clearCache();
+        toast({ title: 'Ticket Updated & Live!', description: 'Changes have been saved and applied to user panel in real time.' });
     } catch (error: any) {
         setTickets(originalTickets); // Revert on error
         toast({ title: 'Update Failed', description: error.message, variant: 'destructive' });
@@ -174,7 +278,23 @@ export default function TicketManagementPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>All Tickets</CardTitle>
+          <CardTitle className="flex items-center gap-3">
+            All Tickets
+            {isLive ? (
+              <span className="flex items-center gap-1.5 text-xs font-normal text-emerald-500 whitespace-nowrap">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                </span>
+                <Wifi className="h-3 w-3" />
+                Live Firestore Sync
+              </span>
+            ) : (
+              <span className="flex items-center gap-1 text-xs font-normal text-muted-foreground">
+                <WifiOff className="h-3 w-3" /> Connecting...
+              </span>
+            )}
+          </CardTitle>
           <CardDescription>
             Here are all the support tickets from your users. Tickets are automatically deleted after 30 days.
           </CardDescription>
@@ -204,9 +324,6 @@ export default function TicketManagementPage() {
                   className="pl-9 w-full sm:w-auto"
                 />
               </div>
-                <Button onClick={fetchTickets} variant="outline" size="icon" disabled={loading}>
-                    <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
-                </Button>
             </div>
           </div>
 
@@ -230,8 +347,24 @@ export default function TicketManagementPage() {
                 ))}
                 {!loading && filteredTickets.length > 0 ? (
                     filteredTickets.map((ticket) => (
-                        <TableRow key={ticket.id}>
-                            <TableCell className="font-medium">{ticket.subject}</TableCell>
+                        <TableRow
+                          key={ticket.id}
+                          className={
+                            newIds.has(ticket.id)
+                              ? 'bg-emerald-50 dark:bg-emerald-950/20 border-l-4 border-l-emerald-500 transition-colors'
+                              : 'transition-colors hover:bg-muted/40'
+                          }
+                        >
+                            <TableCell className="font-medium">
+                              <div className="flex items-center gap-2">
+                                <span>{ticket.subject}</span>
+                                {newIds.has(ticket.id) && (
+                                  <Badge className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-300">
+                                    ✦ New
+                                  </Badge>
+                                )}
+                              </div>
+                            </TableCell>
                             <TableCell>
                                 <div>{ticket.user.name}</div>
                                 <div className="text-xs text-muted-foreground">{ticket.user.email}</div>

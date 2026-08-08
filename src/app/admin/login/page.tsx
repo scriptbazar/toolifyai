@@ -9,7 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
 import { doc, getDoc } from "firebase/firestore";
 import { Eye, EyeOff, ShieldCheck, Loader2 } from "lucide-react";
@@ -35,7 +35,7 @@ export default function AdminLoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const recaptchaRef = useRef<ReCAPTCHA>(null);
 
-   useEffect(() => {
+  useEffect(() => {
     async function fetchSettings() {
       try {
         const appSettings = await getSettings();
@@ -125,32 +125,34 @@ export default function AdminLoginPage() {
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-background p-4">
-      <Card className="w-full max-w-md shadow-2xl border-primary/20">
-        <CardHeader className="text-center">
-           <Link href="/" className="flex justify-center items-center gap-2 mb-4">
-            <Logo className="h-10 w-10" />
-            <span className="text-2xl font-bold tracking-tight">ToolifyAI</span>
+      <Card className="w-full max-w-[390px] shadow-2xl border border-border/80">
+        <CardHeader className="text-center px-6 pt-6 pb-2 space-y-1">
+           <Link href="/" className="inline-flex justify-center items-center gap-2 mb-2 group">
+            <Logo className="h-7 w-7 transition-transform group-hover:scale-110" />
+            <span className="text-xl font-black tracking-tight bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent">
+              ToolifyAI
+            </span>
           </Link>
-          <CardTitle className="text-2xl flex items-center justify-center gap-2">
-            <ShieldCheck className="text-primary h-6 w-6" />
+          <CardTitle className="text-xl font-bold tracking-tight flex items-center justify-center gap-1.5">
+            <ShieldCheck className="text-primary h-5 w-5" />
             Admin Access
           </CardTitle>
-          <CardDescription>Sign in to your administrative account</CardDescription>
+          <CardDescription className="text-xs text-muted-foreground">Sign in to administrative control panel</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-6 pb-6 pt-3 space-y-4">
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              <div className="space-y-4">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
+              <div className="space-y-3">
                 <FormField
                   control={form.control}
                   name="email"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Email</FormLabel>
+                    <FormItem className="space-y-1">
+                      <FormLabel className="text-xs font-semibold">Email</FormLabel>
                       <FormControl>
-                        <Input placeholder="admin@toolifyai.com" {...field} disabled={isSubmitting} />
+                        <Input placeholder="admin@toolifyai.com" className="h-9 text-sm" {...field} disabled={isSubmitting} />
                       </FormControl>
-                      <FormMessage />
+                      <FormMessage className="text-[11px]" />
                     </FormItem>
                   )}
                 />
@@ -158,13 +160,14 @@ export default function AdminLoginPage() {
                   control={form.control}
                   name="password"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Password</FormLabel>
+                    <FormItem className="space-y-1">
+                      <FormLabel className="text-xs font-semibold">Password</FormLabel>
                        <div className="relative">
                         <FormControl>
                           <Input
                             type={showPassword ? "text" : "password"}
                             placeholder="••••••••"
+                            className="h-9 text-sm pr-9"
                             {...field}
                             disabled={isSubmitting}
                           />
@@ -173,32 +176,32 @@ export default function AdminLoginPage() {
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="absolute inset-y-0 right-0 h-full px-3"
+                          className="absolute right-0 top-0 h-9 w-9 px-2 text-muted-foreground hover:text-foreground"
                           onClick={() => setShowPassword(!showPassword)}
                           disabled={isSubmitting}
                         >
                           {showPassword ? (
-                            <EyeOff className="h-4 w-4 text-muted-foreground" />
+                            <EyeOff className="h-4 w-4" />
                           ) : (
-                            <Eye className="h-4 w-4 text-muted-foreground" />
+                            <Eye className="h-4 w-4" />
                           )}
                         </Button>
                       </div>
-                      <FormMessage />
+                      <FormMessage className="text-[11px]" />
                     </FormItem>
                   )}
                 />
               </div>
               {securitySettings?.enableRecaptcha && securitySettings.recaptchaSiteKey && (
-                <div className="flex justify-center py-2">
+                <div className="flex justify-center py-1 scale-90 origin-center">
                     <ReCAPTCHA
                         ref={recaptchaRef}
                         sitekey={securitySettings.recaptchaSiteKey}
-                        onChange={(value) => setRecaptchaValue(value)}
+                        onChange={(v) => setRecaptchaValue(v)}
                     />
                 </div>
                )}
-              <Button type="submit" className="w-full font-bold h-11" disabled={isSubmitting}>
+              <Button type="submit" className="w-full font-semibold h-9 text-sm mt-1" disabled={isSubmitting}>
                 {isSubmitting ? (
                     <span className="flex items-center gap-2">
                         <Loader2 className="h-4 w-4 animate-spin"/> Authenticating...

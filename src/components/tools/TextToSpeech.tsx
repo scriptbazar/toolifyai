@@ -72,10 +72,10 @@ export function TextToSpeechTool() {
         }
     };
     
-    const handleGenerateSpeech = async () => {
+    const handleGenerateSpeech = async (): Promise<string | null> => {
         if (!text.trim()) {
             toast({ title: 'No text to speak', variant: 'destructive' });
-            return;
+            return null;
         }
 
         setIsLoading(true);

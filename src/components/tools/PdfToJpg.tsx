@@ -15,7 +15,7 @@ import Image from 'next/image';
 import * as pdfjsLib from 'pdfjs-dist';
 
 // Standardized worker source
-pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
+pdfjsLib.GlobalWorkerOptions.workerSrc = '//unpkg.com/pdfjs-dist@' + pdfjsLib.version + '/build/pdf.worker.min.mjs';
 
 interface PagePreview {
     id: string;

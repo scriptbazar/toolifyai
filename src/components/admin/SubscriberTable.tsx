@@ -2,8 +2,6 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { collection, getDocs, query, where } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import {
   Table,
   TableBody,
@@ -17,6 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { getSettings } from '@/ai/flows/settings-management';
+import { getSubscribers } from '@/ai/flows/user-management';
 import type { Plan } from '@/ai/flows/settings-management.types';
 
 interface Subscriber {
@@ -40,43 +39,12 @@ export function SubscriberTable() {
         async function fetchData() {
             setLoading(true);
             try {
-                const settings = await getSettings();
+                const [settings, fetchedSubscribers] = await Promise.all([
+                    getSettings(),
+                    getSubscribers(),
+                ]);
                 const fetchedPlans = settings.plan?.plans || [];
                 setPlans(fetchedPlans);
-                
-                const usersRef = collection(db, 'users');
-                const planIds = fetchedPlans.map(p => p.id).filter(id => id);
-                
-                let fetchedSubscribers: Subscriber[] = [];
-                if (planIds.length > 0) {
-                    const planChunks: string[][] = [];
-                    for (let i = 0; i < planIds.length; i += 10) {
-                        planChunks.push(planIds.slice(i, i + 10));
-                    }
-                    
-                    const userPromises = planChunks.map(chunk => {
-                        const q = query(usersRef, where('planId', 'in', chunk));
-                        return getDocs(q);
-                    });
-                    const userSnapshots = await Promise.all(userPromises);
-                    
-                    userSnapshots.forEach(snapshot => {
-                        snapshot.docs.forEach(doc => {
-                            const data = doc.data();
-                            const subscribedAtDate = data.subscriptionStartDate?.toDate ? data.subscriptionStartDate.toDate() : new Date();
-                            const endsAtDate = data.subscriptionEndDate?.toDate ? data.subscriptionEndDate.toDate() : new Date();
-
-                            fetchedSubscribers.push({
-                                id: doc.id,
-                                name: `${data.firstName} ${data.lastName}`,
-                                email: data.email,
-                                planId: data.planId || 'free',
-                                subscribedAt: subscribedAtDate.toLocaleDateString(),
-                                subscriptionEndsAt: endsAtDate.toLocaleDateString(),
-                            });
-                        });
-                    });
-                }
                 setSubscribers(fetchedSubscribers);
             } catch (error) {
                 console.error("Error fetching subscriber data:", error);

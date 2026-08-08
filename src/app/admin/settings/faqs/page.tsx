@@ -2,6 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -12,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Save, Loader2, PlusCircle, Trash2, GripVertical, HelpCircle, ChevronDown } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getSettings, updateSettings } from '@/ai/flows/settings-management';
+import { clearCache } from '@/ai/flows/utility-actions';
 import { FaqSettingsSchema } from '@/ai/flows/settings-management.types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -187,13 +189,17 @@ export default function FaqManagementPage() {
         fetchSettings();
     }, [form, toast]);
     
+    const router = useRouter();
+
     const onSubmit = async (data: FaqManagementFormValues) => {
         setIsSaving(true);
         try {
             await updateSettings({ faqs: data });
+            await clearCache();
+            router.refresh();
             toast({
-                title: 'Success!',
-                description: 'FAQ settings have been saved.',
+                title: 'Success & Live Synced! 🎉',
+                description: 'FAQ settings saved and updated across all public pages in real time.',
             });
         } catch (error: any) {
             console.error('Failed to save settings:', error);

@@ -4,9 +4,8 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { getSettings } from '@/ai/flows/settings-management';
 import { getAnnouncementsForUser } from '@/ai/flows/announcement-flow';
+import { getUserDashboardStats } from '@/ai/flows/user-activity';
 import { DashboardClient } from './_components/DashboardClient';
-import { collection, getDocs, query, where } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import type { AppSettings } from '@/ai/flows/settings-management.types';
 import type { Announcement } from '@/ai/flows/announcement-flow.types';
 import { Loader2 } from 'lucide-react';
@@ -23,43 +22,49 @@ export default function UserDashboard() {
   const [isDataLoading, setIsDataLoading] = useState(true);
 
   useEffect(() => {
+    let isMounted = true;
+
     async function fetchData() {
       if (!user) return;
 
       try {
-        const [settingsData, annData, referralsSnapshot, activitySnapshot] = await Promise.all([
+        const [settingsData, annData, userStats] = await Promise.all([
           getSettings(),
           getAnnouncementsForUser(user.uid),
-          getDocs(query(collection(db, "users"), where("referredBy", "==", user.uid))),
-          getDocs(query(collection(db, `users/${user.uid}/activity`), where('type', '==', 'tool_usage'))),
+          getUserDashboardStats(user.uid),
         ]);
 
-        setSettings(settingsData);
-        setAnnouncements(annData);
-        setStats({
-          toolsUsed: activitySnapshot.size,
-          referrals: referralsSnapshot.size,
-        });
+        if (isMounted) {
+          setSettings(settingsData);
+          setAnnouncements(annData);
+          setStats(userStats);
+        }
       } catch (error) {
         console.error("Error fetching dashboard data:", error);
       } finally {
-        setIsDataLoading(false);
+        if (isMounted) {
+          setIsDataLoading(false);
+        }
       }
     }
 
     if (!authLoading && user) {
       fetchData();
     } else if (!authLoading && !user) {
-      setIsDataLoading(false);
+      if (isMounted) setIsDataLoading(false);
     }
+
+    return () => {
+      isMounted = false;
+    };
   }, [user, authLoading]);
 
-  // Loading State
-  if (authLoading || (isDataLoading && user)) {
+  // Render immediately for super-fast instant response
+  if (!user && authLoading) {
     return (
-      <div className="flex h-[50vh] w-full flex-col items-center justify-center gap-4">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-muted-foreground">Loading your dashboard...</p>
+      <div className="flex h-[40vh] w-full flex-col items-center justify-center gap-3">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        <p className="text-sm text-muted-foreground">Loading dashboard...</p>
       </div>
     );
   }

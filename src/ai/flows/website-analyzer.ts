@@ -49,9 +49,13 @@ export async function analyzeUrl(input: AnalyzeUrlInput): Promise<AnalyzeUrlOutp
           if (!response.ok) {
             throw new Error(`Failed to fetch content. Status: ${status}`);
           }
-          const text = await response.text();
-          // A simple regex to count words. It's not perfect but good for an estimate.
-          const words = text.match(/\b\w+\b/g) || [];
+          const rawHtml = await response.text();
+          const cleanText = rawHtml
+            .replace(/<script[^>]*>([\s\S]*?)<\/script>/gi, ' ')
+            .replace(/<style[^>]*>([\s\S]*?)<\/style>/gi, ' ')
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/\s+/g, ' ');
+          const words = cleanText.match(/\b[A-Za-z0-9'-]+\b/g) || [];
           return { wordCount: words.length };
         }
         break; // Stop for redirect analysis

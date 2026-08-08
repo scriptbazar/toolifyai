@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
@@ -214,9 +214,15 @@ export default function EditUserDetailPage() {
                     <CardTitle>Profile Picture</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-col items-center gap-6">
-                   <Avatar className="h-40 w-40 text-6xl">
-                     <AvatarFallback>{profile.firstName?.[0]?.toUpperCase()}</AvatarFallback>
-                   </Avatar>
+                   {(() => {
+                     const userAvatarUrl = (profile as any).avatar || (profile as any).photoURL || (profile.email ? `https://i.pravatar.cc/150?u=${encodeURIComponent(profile.email)}` : 'https://i.pravatar.cc/150');
+                     return (
+                       <Avatar className="h-40 w-40 text-6xl">
+                         <AvatarImage src={userAvatarUrl} alt={profile.firstName || 'User'} />
+                         <AvatarFallback>{profile.firstName?.[0]?.toUpperCase() || 'U'}</AvatarFallback>
+                       </Avatar>
+                     );
+                   })()}
                    <input type="file" ref={fileInputRef} className="hidden" accept="image/*" />
                    <Button variant="outline" className="w-full" onClick={() => fileInputRef.current?.click()}>
                        <UploadCloud className="mr-2 h-4 w-4" />

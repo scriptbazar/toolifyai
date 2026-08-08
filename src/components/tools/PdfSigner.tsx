@@ -16,7 +16,7 @@ import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
+pdfjsLib.GlobalWorkerOptions.workerSrc = '//unpkg.com/pdfjs-dist@' + pdfjsLib.version + '/build/pdf.worker.min.mjs';
 
 
 interface PagePreview {
@@ -195,8 +195,8 @@ export function PdfSigner() {
                                 <TabsTrigger value="upload"><ImageIcon className="h-4 w-4"/></TabsTrigger>
                             </TabsList>
                             <TabsContent value="draw" className="mt-4">
-                                <SignatureCanvas ref={sigCanvasRef} canvasProps={{ className: 'w-full h-32 border rounded-md bg-muted' }} onEnd={handleDrawEnd} />
-                                <Button variant="outline" size="sm" onClick={() => sigCanvasRef.current?.clear()} className="w-full mt-2">Clear</Button>
+                                <SignatureCanvas ref={sigCanvasRef} canvasProps={{ className: 'w-full h-32 border rounded-md bg-muted touch-none cursor-crosshair', style: { touchAction: 'none' } }} onEnd={handleDrawEnd} />
+                                <Button variant="outline" size="sm" onClick={() => sigCanvasRef.current?.clear()} className="w-full mt-2">Clear Signature</Button>
                             </TabsContent>
                             <TabsContent value="type" className="mt-4 space-y-2">
                                 <Input 

@@ -37,7 +37,6 @@ export function SkuEncryptor() {
             AES: cjs.AES,
             enc: {
                 Utf8: cjs.enc.Utf8,
-                stringify: cjs.enc.Utf8.stringify,
             }
         });
     }).catch(err => {

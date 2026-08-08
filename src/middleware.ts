@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const session = request.cookies.get('session')?.value;
+  const session = request.cookies.get('session')?.value || request.cookies.get('__session')?.value;
 
   // 1. Redirect root admin to dashboard
   if (pathname === '/admin' || pathname === '/admin/') {
@@ -15,7 +15,6 @@ export async function middleware(request: NextRequest) {
     '/dashboard',
     '/usage-history',
     '/my-favorites',
-    '/community-chat',
     '/my-media',
     '/my-tickets',
     '/manage-subscription',

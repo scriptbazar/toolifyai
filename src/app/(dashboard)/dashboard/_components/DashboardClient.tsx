@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Activity, CreditCard, DollarSign, Users, ArrowRight, Newspaper, Package, Star, Megaphone } from "lucide-react";
+import { Activity, CreditCard, DollarSign, Users, ArrowRight, Newspaper, Package, Star, Megaphone, History as HistoryIcon } from "lucide-react";
 import type { Plan } from '@/ai/flows/settings-management.types';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -65,7 +65,7 @@ export function DashboardClient({ welcomeMessage, profile, plan, stats, announce
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Tools Used</CardTitle>
@@ -118,44 +118,54 @@ export function DashboardClient({ welcomeMessage, profile, plan, stats, announce
           <CardDescription>Explore new tools, read our latest articles, or manage your subscription.</CardDescription>
         </CardHeader>
         <CardContent>
-           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-               <div className="group cursor-pointer p-6 border rounded-lg hover:bg-muted/50 transition-colors" onClick={handleOpenWhatsNew}>
-                  <div className="flex items-center justify-between">
-                      <h3 className="font-semibold flex items-center gap-2">
-                          <Megaphone />What's New
-                          {hasNewAnnouncements && <div className="h-2 w-2 rounded-full bg-primary" />}
+           <div className="grid grid-cols-2 gap-3 md:gap-4">
+               <div className="group cursor-pointer p-3 md:p-6 border rounded-lg hover:bg-muted/50 transition-colors" onClick={handleOpenWhatsNew}>
+                  <div className="flex items-start justify-between gap-1">
+                      <h3 className="font-semibold flex items-center gap-1.5 text-sm md:text-base">
+                          <Megaphone className="h-4 w-4 shrink-0" />
+                          <span>What's New</span>
+                          {hasNewAnnouncements && <div className="h-2 w-2 rounded-full bg-primary shrink-0" />}
                       </h3>
-                      <ArrowRight className="h-5 w-5 text-muted-foreground group-hover:translate-x-1 transition-transform"/>
+                      <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:translate-x-1 transition-transform shrink-0"/>
                   </div>
-                  <p className="text-sm text-muted-foreground mt-2">Check out the latest updates and new features.</p>
+                  <p className="text-xs text-muted-foreground mt-1.5 hidden sm:block">Check out the latest updates and new features.</p>
               </div>
               <Link href="/tools" className="group">
-                  <div className="p-6 border rounded-lg hover:bg-muted/50 transition-colors">
-                      <div className="flex items-center justify-between">
-                          <h3 className="font-semibold flex items-center gap-2"><Package />Explore All Tools</h3>
-                          <ArrowRight className="h-5 w-5 text-muted-foreground group-hover:translate-x-1 transition-transform"/>
+                  <div className="p-3 md:p-6 border rounded-lg hover:bg-muted/50 transition-colors h-full">
+                      <div className="flex items-start justify-between gap-1">
+                          <h3 className="font-semibold flex items-center gap-1.5 text-sm md:text-base"><Package className="h-4 w-4 shrink-0" /><span>Explore Tools</span></h3>
+                          <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:translate-x-1 transition-transform shrink-0"/>
                       </div>
-                      <p className="text-sm text-muted-foreground mt-2">Check out our full toolbox of 100+ utilities.</p>
+                      <p className="text-xs text-muted-foreground mt-1.5 hidden sm:block">Check out our full toolbox of 100+ utilities.</p>
                   </div>
               </Link>
               <Link href="/blog" className="group">
-                  <div className="p-6 border rounded-lg hover:bg-muted/50 transition-colors">
-                      <div className="flex items-center justify-between">
-                          <h3 className="font-semibold flex items-center gap-2"><Newspaper />Latest Blog Posts</h3>
-                          <ArrowRight className="h-5 w-5 text-muted-foreground group-hover:translate-x-1 transition-transform"/>
+                  <div className="p-3 md:p-6 border rounded-lg hover:bg-muted/50 transition-colors h-full">
+                      <div className="flex items-start justify-between gap-1">
+                          <h3 className="font-semibold flex items-center gap-1.5 text-sm md:text-base"><Newspaper className="h-4 w-4 shrink-0" /><span>Blog Posts</span></h3>
+                          <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:translate-x-1 transition-transform shrink-0"/>
                       </div>
-                      <p className="text-sm text-muted-foreground mt-2">Read our tips, tutorials, and announcements.</p>
+                      <p className="text-xs text-muted-foreground mt-1.5 hidden sm:block">Read our tips, tutorials, and announcements.</p>
                   </div>
               </Link>
-              <Link href="/manage-subscription" className="group">
-                   <div className="p-6 border rounded-lg hover:bg-muted/50 transition-colors">
-                      <div className="flex items-center justify-between">
-                          <h3 className="font-semibold flex items-center gap-2"><Star />Manage Subscription</h3>
-                          <ArrowRight className="h-5 w-5 text-muted-foreground group-hover:translate-x-1 transition-transform"/>
-                      </div>
-                      <p className="text-sm text-muted-foreground mt-2">Upgrade your plan or view billing details.</p>
-                  </div>
-              </Link>
+              <Link href="/usage-history" className="group">
+                   <div className="p-3 md:p-6 border rounded-lg hover:bg-muted/50 transition-colors h-full">
+                       <div className="flex items-start justify-between gap-1">
+                           <h3 className="font-semibold flex items-center gap-1.5 text-sm md:text-base"><HistoryIcon className="h-4 w-4 shrink-0 text-emerald-500" /><span>Usage History</span></h3>
+                           <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:translate-x-1 transition-transform shrink-0"/>
+                       </div>
+                       <p className="text-xs text-muted-foreground mt-1.5 hidden sm:block">View details of your recent tool usages.</p>
+                   </div>
+               </Link>
+               <Link href="/manage-subscription" className="group">
+                    <div className="p-3 md:p-6 border rounded-lg hover:bg-muted/50 transition-colors h-full">
+                       <div className="flex items-start justify-between gap-1">
+                           <h3 className="font-semibold flex items-center gap-1.5 text-sm md:text-base"><Star className="h-4 w-4 shrink-0" /><span>Subscription</span></h3>
+                           <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:translate-x-1 transition-transform shrink-0"/>
+                       </div>
+                       <p className="text-xs text-muted-foreground mt-1.5 hidden sm:block">Upgrade your plan or view billing details.</p>
+                   </div>
+               </Link>
            </div>
         </CardContent>
       </Card>

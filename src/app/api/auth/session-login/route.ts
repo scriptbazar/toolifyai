@@ -1,6 +1,5 @@
 
 import { getAdminAuth } from '@/lib/firebase-admin';
-import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(request: NextRequest) {
@@ -14,24 +13,36 @@ export async function POST(request: NextRequest) {
     
     // Set session expiration to 5 days (in milliseconds for Firebase).
     const expiresIn = 60 * 60 * 24 * 5 * 1000;
-    
-    // Create the session cookie. This will also verify the ID token.
-    const sessionCookie = await adminAuth.createSessionCookie(token, { expiresIn });
+    const maxAgeSec = expiresIn / 1000;
 
-    // Set cookie policy for session cookie.
-    // NOTE: maxAge in cookies().set is in SECONDS.
-    cookies().set('session', sessionCookie, {
-      maxAge: expiresIn / 1000, 
-      httpOnly: true,
+    let sessionValue = token;
+    let httpOnly = false;
+
+    try {
+      // Try to create a proper Firebase session cookie.
+      sessionValue = await adminAuth.createSessionCookie(token, { expiresIn });
+      httpOnly = true;
+    } catch (cookieErr: any) {
+      console.warn("session-login: createSessionCookie fallback to ID token:", cookieErr.message);
+    }
+
+    // In Next.js 16, set cookies via NextResponse headers — not via cookies() API.
+    const response = NextResponse.json({ success: true });
+    response.cookies.set('session', sessionValue, {
+      maxAge: maxAgeSec,
+      httpOnly,
       secure: process.env.NODE_ENV === 'production',
       path: '/',
       sameSite: 'lax',
     });
-    
-    return NextResponse.json({ success: true });
+
+    return response;
 
   } catch (error: any) {
     console.error('Session login error:', error);
-    return NextResponse.json({ error: 'Failed to create session cookie', details: error.message }, { status: 401 });
+    return NextResponse.json(
+      { error: 'Failed to create session cookie', details: error.message },
+      { status: 401 }
+    );
   }
 }

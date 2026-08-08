@@ -8,7 +8,7 @@ import { Download, Image as ImageIcon, Trash2, Calendar, AlertTriangle } from 'l
 import { type UserMedia } from '@/ai/flows/user-activity.types';
 import Image from 'next/image';
 import { CountdownTimer } from '@/components/common/CountdownTimer';
-import { Alert, AlertTitle } from '@/components/ui/alert';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
 interface MyMediaClientProps {
     initialMedia: UserMedia[];
@@ -40,7 +40,7 @@ export function MyMediaClient({ initialMedia }: MyMediaClientProps) {
             </Alert>
 
             {media.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
                     {media.map((item) => (
                         <Card key={item.id} className="group overflow-hidden">
                             <CardContent className="p-0">
@@ -61,7 +61,7 @@ export function MyMediaClient({ initialMedia }: MyMediaClientProps) {
                                     <p className="text-sm text-muted-foreground truncate">{item.prompt || 'Uploaded Media'}</p>
                                     <div className="text-xs text-muted-foreground flex items-center gap-2">
                                         <Calendar className="h-4 w-4"/>
-                                        Expires in: <CountdownTimer expiryDate={new Date(item.expiresAt)} />
+                                        Expires in: <CountdownTimer expiryDate={new Date(item.expiresAt)}>{(timeLeft) => <span>{timeLeft.days}d {timeLeft.hours}h {timeLeft.minutes}m {timeLeft.seconds}s</span>}</CountdownTimer>
                                     </div>
                                 </div>
                             </CardContent>

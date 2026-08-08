@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { UploadCloud, Download, Loader2, KeyRound, FileText, Eye, EyeOff, Lock, Shield } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { PDFDocument, StandardFonts, rgb, PDFFont, PermissionFlag } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb, PDFFont } from 'pdf-lib';
 import { cn } from '@/lib/utils';
 import { Checkbox } from '../ui/checkbox';
 
@@ -54,28 +54,20 @@ export function LockPdf() {
     try {
       const existingPdfBytes = await pdfFile.arrayBuffer();
       const pdfDoc = await PDFDocument.load(existingPdfBytes);
-
-      const perms: PermissionFlag[] = [];
-      if (permissions.print) perms.push(PermissionFlag.Print);
-      if (permissions.modify) perms.push(PermissionFlag.Modify);
-      if (permissions.copy) perms.push(PermissionFlag.Copy);
-      if (permissions.annotate) perms.push(PermissionFlag.Annotate);
       
       pdfDoc.setProducer('ToolifyAI PDF Locker');
       pdfDoc.setCreator('ToolifyAI');
       
-      await pdfDoc.encrypt({
-          userPassword: password,
-          ownerPassword: password, // You can set a different owner password if needed
-          permissions: {
-              printing: permissions.print,
-              modifying: permissions.modify,
-              copying: permissions.copy,
-              annotating: permissions.annotate,
-          }
+      const newPdfBytes = await (pdfDoc as any).save({
+        userPassword: password,
+        ownerPassword: password,
+        permissions: {
+          printing: permissions.print ? 'highResolution' : 'none',
+          modifying: permissions.modify,
+          copying: permissions.copy,
+          annotating: permissions.annotate,
+        }
       });
-      
-      const newPdfBytes = await pdfDoc.save();
 
       const blob = new Blob([newPdfBytes], { type: 'application/pdf' });
       const link = document.createElement('a');

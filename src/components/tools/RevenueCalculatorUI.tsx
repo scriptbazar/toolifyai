@@ -1,10 +1,8 @@
-
 'use client';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
-import { Calculator, Download, Share2, Trash2 } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { Calculator, Download, Share2, Trash2, TrendingUp } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getSettings } from '@/ai/flows/settings-management';
 import jsPDF from 'jspdf';
@@ -21,6 +19,66 @@ interface RevenueCalculatorUIProps {
     pdfTitle: string;
 }
 
+function EarningsChart({ revenue }: { revenue: { daily: number, weekly: number, monthly: number, yearly: number } }) {
+  const items = [
+    { label: 'Daily', value: revenue.daily, gradient: 'from-indigo-500 to-indigo-600' },
+    { label: 'Weekly', value: revenue.weekly, gradient: 'from-purple-500 to-purple-600' },
+    { label: 'Monthly', value: revenue.monthly, gradient: 'from-pink-500 to-pink-600' },
+    { label: 'Yearly', value: revenue.yearly, gradient: 'from-emerald-500 to-emerald-600' },
+  ];
+
+  const maxVal = Math.max(...items.map(i => i.value), 1);
+
+  const formatCurrency = (val: number) => {
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val);
+  };
+
+  return (
+    <div className="space-y-4 pt-2">
+      {/* Vertical Bar Chart (Desktop / Tablet) */}
+      <div className="hidden sm:flex items-end justify-between gap-6 h-64 px-4 pb-2 border-b border-border/60">
+        {items.map((item, idx) => {
+          const heightPercent = Math.max(Math.round((item.value / maxVal) * 100), 8);
+          return (
+            <div key={idx} className="flex-1 flex flex-col items-center gap-2 group h-full justify-end">
+              <div className="text-xs font-semibold text-foreground opacity-90 group-hover:opacity-100 transition-opacity bg-muted/80 px-2.5 py-1 rounded border shadow-sm whitespace-nowrap">
+                {formatCurrency(item.value)}
+              </div>
+              <div 
+                className={`w-full rounded-t-xl bg-gradient-to-t ${item.gradient} transition-all duration-500 shadow-md group-hover:brightness-110`} 
+                style={{ height: `${heightPercent}%` }}
+              />
+              <div className="text-xs font-semibold text-foreground mt-2">{item.label}</div>
+              <div className="text-[11px] font-bold text-muted-foreground">{formatCurrency(item.value)}</div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Horizontal Bar Chart (Mobile) */}
+      <div className="flex sm:hidden flex-col gap-4 pt-2">
+        {items.map((item, idx) => {
+          const widthPercent = Math.max(Math.round((item.value / maxVal) * 100), 10);
+          return (
+            <div key={idx} className="space-y-1.5">
+              <div className="flex justify-between text-xs font-semibold">
+                <span>{item.label}</span>
+                <span className="font-bold text-primary">{formatCurrency(item.value)}</span>
+              </div>
+              <div className="w-full bg-muted rounded-full h-4 overflow-hidden p-0.5">
+                <div 
+                  className={`h-full bg-gradient-to-r ${item.gradient} transition-all duration-500 rounded-full`}
+                  style={{ width: `${widthPercent}%` }}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function RevenueCalculatorUI({
     title,
     children,
@@ -35,50 +93,149 @@ export function RevenueCalculatorUI({
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
-  }
-
-  const chartData = revenue ? [
-      { name: 'Daily', Earnings: revenue.daily },
-      { name: 'Weekly', Earnings: revenue.weekly },
-      { name: 'Monthly', Earnings: revenue.monthly },
-      { name: 'Yearly', Earnings: revenue.yearly },
-  ] : [];
+  };
   
   const handleDownloadPdf = async () => {
     if (!revenue) return;
     try {
-        const settings = await getSettings();
-        const siteTitle = settings.general?.siteTitle || 'ToolifyAI';
-        const doc = new jsPDF();
-        doc.setFontSize(18).text(`${siteTitle} - ${pdfTitle}`, 14, 22);
-        doc.setFontSize(11).setTextColor(100);
-        doc.text(`Date: ${new Date().toLocaleDateString()}`, 14, 28);
-        (doc as any).autoTable({
-            startY: 35,
-            head: [['Metric', 'Value']],
-            body: pdfBody,
-            theme: 'striped',
-        });
-        const finalY = (doc as any).autoTable.previous.finalY;
-        (doc as any).autoTable({
-            startY: finalY + 10,
-            head: [['Period', 'Estimated Earnings']],
-            body: [
-                ['Daily', formatCurrency(revenue.daily)],
-                ['Weekly', formatCurrency(revenue.weekly)],
-                ['Monthly', formatCurrency(revenue.monthly)],
-                ['Yearly', formatCurrency(revenue.yearly)],
-            ],
-            theme: 'grid',
-        });
-        doc.save(`${pdfTitle.toLowerCase().replace(/\s/g, '-')}-${Date.now()}.pdf`);
+      const settings = await getSettings();
+      const siteTitle = settings.general?.siteTitle || 'ToolifyAI';
+      const doc = new jsPDF();
+      const pageWidth = doc.internal.pageSize.getWidth();
+
+      // Top Primary Header Bar
+      doc.setFillColor(79, 70, 229); // #4f46e5 Indigo
+      doc.rect(0, 0, pageWidth, 28, 'F');
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(18);
+      doc.setFont('helvetica', 'bold');
+      doc.text(siteTitle, 14, 15);
+
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'normal');
+      doc.text(pdfTitle, 14, 22);
+
+      // Date & Ref ID on Top Right
+      const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+      doc.setFontSize(9);
+      doc.text(`Generated: ${dateStr}`, pageWidth - 14, 15, { align: 'right' });
+      doc.text(`Ref ID: #${Math.floor(100000 + Math.random() * 900000)}`, pageWidth - 14, 22, { align: 'right' });
+
+      // KPI Section Title
+      doc.setTextColor(30, 41, 59);
+      doc.setFontSize(12);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Estimated Earnings Summary', 14, 38);
+
+      // KPI Summary Cards
+      const cardY = 43;
+      const cardWidth = (pageWidth - 28 - 18) / 4;
+      const cardHeight = 22;
+
+      const kpis = [
+        { label: 'Daily', val: formatCurrency(revenue.daily), color: [99, 102, 241] },
+        { label: 'Weekly', val: formatCurrency(revenue.weekly), color: [168, 85, 247] },
+        { label: 'Monthly', val: formatCurrency(revenue.monthly), color: [236, 72, 153] },
+        { label: 'Yearly', val: formatCurrency(revenue.yearly), color: [16, 185, 129] },
+      ];
+
+      kpis.forEach((kpi, i) => {
+        const x = 14 + i * (cardWidth + 6);
+        doc.setFillColor(248, 250, 252);
+        doc.roundedRect(x, cardY, cardWidth, cardHeight, 2, 2, 'F');
+        doc.setFillColor(kpi.color[0], kpi.color[1], kpi.color[2]);
+        doc.roundedRect(x, cardY, cardWidth, 2, 1, 1, 'F');
+
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(100, 116, 139);
+        doc.text(kpi.label, x + 4, cardY + 9);
+
+        doc.setFontSize(9.5);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(kpi.color[0], kpi.color[1], kpi.color[2]);
+        doc.text(kpi.val, x + 4, cardY + 17);
+      });
+
+      // Inputs Table
+      (doc as any).autoTable({
+        startY: 72,
+        head: [['Calculation Parameter', 'Input Value']],
+        body: pdfBody,
+        theme: 'grid',
+        headStyles: {
+          fillColor: [79, 70, 229],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          fontSize: 9.5,
+          cellPadding: 5,
+        },
+        bodyStyles: {
+          fontSize: 9,
+          textColor: [51, 65, 85],
+          cellPadding: 4.5,
+        },
+        alternateRowStyles: {
+          fillColor: [248, 250, 252],
+        },
+        margin: { left: 14, right: 14 },
+      });
+
+      const finalY1 = (doc as any).autoTable.previous.finalY;
+
+      // Revenue Breakdown Table
+      (doc as any).autoTable({
+        startY: finalY1 + 8,
+        head: [['Revenue Period', 'Projected Earnings (USD)']],
+        body: [
+          ['Daily Revenue', formatCurrency(revenue.daily)],
+          ['Weekly Revenue', formatCurrency(revenue.weekly)],
+          ['Monthly Revenue', formatCurrency(revenue.monthly)],
+          ['Annual Revenue (Yearly)', formatCurrency(revenue.yearly)],
+        ],
+        theme: 'grid',
+        headStyles: {
+          fillColor: [15, 23, 42],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          fontSize: 9.5,
+          cellPadding: 5,
+        },
+        bodyStyles: {
+          fontSize: 9,
+          textColor: [51, 65, 85],
+          cellPadding: 4.5,
+        },
+        alternateRowStyles: {
+          fillColor: [248, 250, 252],
+        },
+        columnStyles: {
+          1: { fontStyle: 'bold', halign: 'right' },
+        },
+        margin: { left: 14, right: 14 },
+      });
+
+      // Bottom Footer Banner
+      const pageHeight = doc.internal.pageSize.getHeight();
+      doc.setDrawColor(226, 232, 240);
+      doc.line(14, pageHeight - 15, pageWidth - 14, pageHeight - 15);
+
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(148, 163, 184);
+      doc.text('Generated by ToolifyAI Smart Toolkit | www.toolifyai.com', 14, pageHeight - 9);
+      doc.text('Page 1 of 1', pageWidth - 14, pageHeight - 9, { align: 'right' });
+
+      doc.save(`${pdfTitle.toLowerCase().replace(/\s/g, '-')}-${Date.now()}.pdf`);
+      toast({ title: 'PDF Report Downloaded!', description: 'Your executive PDF revenue report has been generated and saved.' });
     } catch (error) {
-        console.error("PDF generation error:", error);
-        toast({ title: 'Error generating PDF', variant: 'destructive' });
+      console.error('PDF generation error:', error);
+      toast({ title: 'Error generating PDF', variant: 'destructive' });
     }
   };
   
-    const handleShare = (platform: 'whatsapp' | 'email' | 'telegram') => {
+  const handleShare = (platform: 'whatsapp' | 'email' | 'telegram') => {
       const summary = getShareSummary();
       if (!summary) return;
 
@@ -94,7 +251,6 @@ export function RevenueCalculatorUI({
           window.open(telegramUrl, '_blank');
       }
   };
-
 
   return (
     <div className="space-y-6">
@@ -123,13 +279,18 @@ export function RevenueCalculatorUI({
             </Card>
 
             <Card>
-                <CardHeader><CardTitle>Earnings Visualization</CardTitle><CardDescription>A visual representation of your estimated earnings.</CardDescription></CardHeader>
-                <CardContent>
-                    <ResponsiveContainer width="100%" height={300}>
-                        <BarChart data={chartData}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" /><YAxis tickFormatter={(value) => formatCurrency(value as number)} /><Tooltip formatter={(value) => formatCurrency(value as number)} /><Legend /><Bar dataKey="Earnings" fill="hsl(var(--primary))" /></BarChart>
-                    </ResponsiveContainer>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <TrendingUp className="h-5 w-5 text-indigo-500" />
+                        Earnings Visualization
+                    </CardTitle>
+                    <CardDescription>A visual representation of your estimated earnings over time.</CardDescription>
+                </CardHeader>
+                <CardContent className="pt-2">
+                    <EarningsChart revenue={revenue} />
                 </CardContent>
             </Card>
+
             <Card>
                 <CardHeader><CardTitle className="flex items-center gap-2"><Share2/>Share or Download</CardTitle></CardHeader>
                 <CardContent className="grid grid-cols-2 lg:grid-cols-4 gap-2">

@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Save, Loader2, PlusCircle, Trash2, GripVertical, Star, User, MessageCircle, HelpCircle, ChevronDown } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getSettings, updateSettings } from '@/ai/flows/settings-management';
+import { clearCache } from '@/ai/flows/utility-actions';
 import { HomepageSettingsSchema, type HomepageSettings } from '@/ai/flows/settings-management.types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -152,7 +153,19 @@ export default function HomepageSettingsPage() {
             try {
                 const settings = await getSettings();
                 if (settings.homepage) {
-                    form.reset(settings.homepage);
+                    const cleanedFeatures = (settings.homepage.features || []).map((f: any) => {
+                        if (f.title === 'Community' || f.title === 'Community Chat') {
+                            return { ...f, icon: 'Zap' as const, title: 'Lightning Fast', description: 'Optimized serverless architecture ensures sub-second processing speeds.' };
+                        }
+                        if (f.title === 'Live Chat' || f.title === 'Live Chat Support') {
+                            return { ...f, icon: 'Sparkles' as const, title: 'Free Access', description: 'Enjoy essential utilities completely free with optional Pro upgrades.' };
+                        }
+                        return f;
+                    });
+                    form.reset({
+                        ...settings.homepage,
+                        features: cleanedFeatures,
+                    });
                 }
             } catch (error) {
                 console.error('Failed to fetch homepage settings:', error);
@@ -172,9 +185,10 @@ export default function HomepageSettingsPage() {
         setIsSaving(true);
         try {
             await updateSettings({ homepage: data });
+            await clearCache();
             toast({
-                title: 'Success!',
-                description: 'Homepage settings have been saved.',
+                title: 'Saved & Applied Live!',
+                description: 'Homepage settings (4 Easy Steps & Why Choose Us) have been updated and applied to the live website in real-time.',
             });
         } catch (error: any) {
             console.error('Failed to save settings:', error);

@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Card,
   CardContent,
@@ -31,7 +31,11 @@ import {
   Download,
   PlusCircle,
   AlertCircle,
+  Wifi,
+  WifiOff,
 } from 'lucide-react';
+import { db } from '@/lib/firebase';
+import { collection, query, onSnapshot, Timestamp } from 'firebase/firestore';
 import {
   Dialog,
   DialogContent,
@@ -47,7 +51,8 @@ import { Separator } from '@/components/ui/separator';
 import type { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
 import { getSettings } from '@/ai/flows/settings-management';
-import { getPayments, type Payment, type PaymentStatus } from '@/ai/flows/payment-management';
+import { getPayments } from '@/ai/flows/payment-management';
+import type { Payment, PaymentStatus } from '@/ai/flows/payment-management.types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
@@ -68,29 +73,98 @@ const getStatusBadge = (status: PaymentStatus) => {
 export default function PaymentHistoryPage() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isLive, setIsLive] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<PaymentStatus | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
+  const [newIds, setNewIds] = useState<Set<string>>(new Set());
   const { toast } = useToast();
-  
+  const isFirstLoad = useRef(true);
+  const prevIds = useRef<Set<string>>(new Set());
+
+  // ── Real-time Firestore listener for payments ──────────────────────────────
   useEffect(() => {
-    async function fetchPayments() {
-        setLoading(true);
-        try {
-            const fetchedPayments = await getPayments();
-            setPayments(fetchedPayments);
-        } catch (err: any) {
-            console.error("Failed to fetch payments:", err);
-            setError("Could not load payment history. Please try again later.");
-        } finally {
-            setLoading(false);
+    const q = query(collection(db, 'payments'));
+
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const incoming: Payment[] = snapshot.docs.map(doc => {
+          const data = doc.data();
+          let dateIso = new Date().toISOString();
+          if (data.date || data.createdAt || data.timestamp) {
+            const rawDate = data.date || data.createdAt || data.timestamp;
+            if (rawDate instanceof Timestamp) {
+              dateIso = rawDate.toDate().toISOString();
+            } else if (rawDate.seconds) {
+              dateIso = new Date(rawDate.seconds * 1000).toISOString();
+            } else {
+              const parsed = new Date(rawDate);
+              if (!isNaN(parsed.getTime())) dateIso = parsed.toISOString();
+            }
+          }
+
+          return {
+            transactionId: data.transactionId || doc.id,
+            userId: data.userId || 'user-1',
+            userName: data.userName || data.userEmail || 'Member',
+            userEmail: data.userEmail || data.email || 'user@example.com',
+            plan: data.plan || data.planId || 'Pro Subscription',
+            amount: typeof data.amount === 'number' ? data.amount : parseFloat(data.amount || '0') || 0,
+            status: (data.status as PaymentStatus) || 'Completed',
+            date: dateIso,
+            paymentMethod: data.paymentMethod || data.gateway || 'Card / Online',
+          };
+        });
+
+        // Sort descending by date
+        incoming.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+        // Detect new payments recorded real-time
+        if (!isFirstLoad.current) {
+          const freshIds = new Set<string>();
+          incoming.forEach(p => {
+            if (!prevIds.current.has(p.transactionId)) {
+              freshIds.add(p.transactionId);
+            }
+          });
+
+          if (freshIds.size > 0) {
+            setNewIds(prev => new Set([...prev, ...freshIds]));
+            toast({
+              title: '💰 New Payment Recorded!',
+              description: `${freshIds.size} new transaction${freshIds.size > 1 ? 's' : ''} synced in real-time.`,
+            });
+            setTimeout(() => {
+              setNewIds(prev => {
+                const next = new Set(prev);
+                freshIds.forEach(id => next.delete(id));
+                return next;
+              });
+            }, 8000);
+          }
         }
-    }
-    fetchPayments();
-  }, []);
+
+        prevIds.current = new Set(incoming.map(p => p.transactionId));
+        isFirstLoad.current = false;
+        setPayments(incoming);
+        setLoading(false);
+        setIsLive(true);
+        setError(null);
+      },
+      (err) => {
+        console.error('payments onSnapshot error:', err);
+        setLoading(false);
+        setIsLive(false);
+        setError("Could not load real-time payment history.");
+      }
+    );
+
+    return () => unsubscribe();
+  }, [toast]);
 
   const counts = useMemo(() => ({
     all: payments.length,
@@ -248,7 +322,23 @@ export default function PaymentHistoryPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>All Transactions</CardTitle>
+          <CardTitle className="flex items-center gap-3">
+            All Transactions
+            {isLive ? (
+              <span className="flex items-center gap-1.5 text-xs font-normal text-emerald-500 whitespace-nowrap">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                </span>
+                <Wifi className="h-3 w-3" />
+                Live Firestore Sync
+              </span>
+            ) : (
+              <span className="flex items-center gap-1 text-xs font-normal text-muted-foreground">
+                <WifiOff className="h-3 w-3" /> Connecting...
+              </span>
+            )}
+          </CardTitle>
           <CardDescription>
             A detailed log of all financial transactions.
           </CardDescription>
@@ -313,10 +403,22 @@ export default function PaymentHistoryPage() {
                     </TableRow>
                 ) : filteredPayments.length > 0 ? (
                     filteredPayments.map((payment) => (
-                        <TableRow key={payment.transactionId}>
+                        <TableRow
+                          key={payment.transactionId}
+                          className={
+                            newIds.has(payment.transactionId)
+                              ? 'bg-emerald-50 dark:bg-emerald-950/20 border-l-4 border-l-emerald-500 transition-colors'
+                              : 'transition-colors hover:bg-muted/40'
+                          }
+                        >
                             <TableCell>
                                 <div className="flex items-center gap-2 font-mono text-xs">
                                     <span className="truncate">{payment.transactionId}</span>
+                                    {newIds.has(payment.transactionId) && (
+                                      <Badge className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-300">
+                                        ✦ New
+                                      </Badge>
+                                    )}
                                     <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => copyToClipboard(payment.transactionId)}>
                                       <Copy className="h-3 w-3" />
                                       <span className="sr-only">Copy Transaction ID</span>

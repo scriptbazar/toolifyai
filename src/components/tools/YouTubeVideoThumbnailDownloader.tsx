@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
-import { Download, Youtube } from 'lucide-react';
+import { Download, Youtube, Copy } from 'lucide-react';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
 
@@ -24,25 +24,19 @@ export function YouTubeVideoThumbnailDownloader() {
     const { toast } = useToast();
 
     const videoId = useMemo(() => {
-        if (!url) return null;
-        try {
-            const urlObj = new URL(url);
-            if (urlObj.hostname === 'youtu.be') {
-                return urlObj.pathname.slice(1);
-            }
-            if (urlObj.hostname.includes('youtube.com')) {
-                const videoIdParam = urlObj.searchParams.get('v');
-                if (videoIdParam) return videoIdParam;
-            }
-        } catch (e) {
-            return null; // Invalid URL
-        }
-        return null;
+        if (!url.trim()) return null;
+        const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|shorts\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+        const match = url.trim().match(regExp);
+        return (match && match[2].length === 11) ? match[2] : null;
     }, [url]);
+
+    const handleCopyUrl = (thumbnailUrl: string) => {
+        navigator.clipboard.writeText(thumbnailUrl);
+        toast({ title: 'Thumbnail URL copied to clipboard!' });
+    };
 
     const handleDownload = async (thumbnailUrl: string, quality: string) => {
         try {
-            // Fetching the image as a blob to bypass potential CORS issues and allow naming the file.
             const response = await fetch(thumbnailUrl);
             const blob = await response.blob();
             const downloadUrl = window.URL.createObjectURL(blob);
@@ -57,9 +51,10 @@ export function YouTubeVideoThumbnailDownloader() {
             console.error("Download failed", error);
             toast({
                 title: "Download Failed",
-                description: "Could not download the thumbnail. You can try right-clicking the image and saving it.",
+                description: "Could not download the thumbnail directly. Opening image URL...",
                 variant: "destructive",
             });
+            window.open(thumbnailUrl, '_blank');
         }
     };
     
@@ -74,35 +69,46 @@ export function YouTubeVideoThumbnailDownloader() {
                     id="youtube-url"
                     value={url} 
                     onChange={e => setUrl(e.target.value)} 
-                    placeholder="https://www.youtube.com/watch?v=..." 
+                    placeholder="https://www.youtube.com/watch?v=... or https://youtube.com/shorts/..." 
+                    className="text-base p-4 rounded-xl border-2"
                 />
             </div>
             {videoId && (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {thumbnailQualities.map(thumb => (
-                        <Card key={thumb.res}>
-                            <CardHeader>
-                                <CardTitle className="text-lg">{thumb.name}</CardTitle>
-                                <CardDescription>{thumb.size}</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="aspect-video w-full relative overflow-hidden rounded-md bg-muted">
-                                    <Image
-                                        src={`https://i.ytimg.com/vi/${videoId}/${thumb.res}`}
-                                        alt={`${thumb.name} thumbnail`}
-                                        layout="fill"
-                                        objectFit="cover"
-                                        unoptimized // Important for external images that might not exist
-                                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                                    />
-                                </div>
-                                <Button className="w-full" onClick={() => handleDownload(`https://i.ytimg.com/vi/${videoId}/${thumb.res}`, thumb.res.split('.')[0])}>
-                                    <Download className="mr-2 h-4 w-4"/>
-                                    Download
-                                </Button>
-                            </CardContent>
-                        </Card>
-                    ))}
+                    {thumbnailQualities.map(thumb => {
+                        const thumbUrl = `https://i.ytimg.com/vi/${videoId}/${thumb.res}`;
+                        return (
+                            <Card key={thumb.res} className="border-2 shadow-md">
+                                <CardHeader>
+                                    <CardTitle className="text-lg">{thumb.name}</CardTitle>
+                                    <CardDescription>{thumb.size}</CardDescription>
+                                </CardHeader>
+                                <CardContent className="space-y-4">
+                                    <div className="aspect-video w-full relative overflow-hidden rounded-lg bg-muted border">
+                                        <Image
+                                            src={thumbUrl}
+                                            alt={`${thumb.name} thumbnail`}
+                                            layout="fill"
+                                            objectFit="cover"
+                                            unoptimized
+                                            onError={(e) => { 
+                                              const target = e.currentTarget as HTMLImageElement;
+                                              target.src = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+                                            }}
+                                        />
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <Button variant="outline" size="sm" onClick={() => handleCopyUrl(thumbUrl)} className="rounded-xl font-bold">
+                                            <Copy className="mr-1.5 h-4 w-4"/> Copy URL
+                                        </Button>
+                                        <Button size="sm" onClick={() => handleDownload(thumbUrl, thumb.res.split('.')[0])} className="rounded-xl font-bold">
+                                            <Download className="mr-1.5 h-4 w-4"/> Download
+                                        </Button>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        );
+                    })}
                 </div>
             )}
         </div>

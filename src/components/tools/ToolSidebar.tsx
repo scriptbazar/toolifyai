@@ -60,7 +60,8 @@ export async function ToolSidebar({ adSettings, currentToolSlug }: ToolSidebarPr
                 <SidebarWidget title="Popular Tools">
                     <ul className="space-y-1">
                         {popularTools.map(t => {
-                            const ToolIcon = (Icons as any)[t.icon] || Icons.HelpCircle;
+                            // Safe Icon Resolution
+                            const ToolIcon = (Icons as any)[t.icon] || (Icons as any)[t.icon.replace('Icon', '')] || Icons.HelpCircle;
                             const categoryInfo = toolCategories.find(c => c.id === t.category);
                             const isActive = currentToolSlug === t.slug;
                             

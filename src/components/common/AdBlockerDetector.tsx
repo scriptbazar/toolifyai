@@ -23,10 +23,16 @@ export function AdBlockerDetector() {
       let userPlan = 'free';
 
       if (user) {
-        const userDocRef = doc(db, 'users', user.uid);
-        const userDocSnap = await getDoc(userDocRef);
-        if (userDocSnap.exists()) {
-          userPlan = userDocSnap.data().planId || 'free';
+        try {
+          const userDocRef = doc(db, 'users', user.uid);
+          const fetchPromise = getDoc(userDocRef);
+          const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500));
+          const userDocSnap = await Promise.race([fetchPromise, timeoutPromise]);
+          if (userDocSnap && userDocSnap.exists()) {
+            userPlan = userDocSnap.data().planId || 'free';
+          }
+        } catch (e) {
+          console.warn("AdBlockerDetector: User document fetch warning:", e);
         }
       }
       
@@ -82,7 +88,9 @@ export function AdBlockerDetector() {
       if (document.body.contains(adBlockTest)) {
           try {
             document.body.removeChild(adBlockTest);
-          } catch(e) {}
+          } catch(e) {
+            console.warn("AdBlockerDetector: DOM cleanup warning:", e);
+          }
       }
     };
   }, [loading, shouldCheck]);

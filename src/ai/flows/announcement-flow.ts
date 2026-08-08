@@ -14,6 +14,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { AnnouncementSchema, GenerateAnnouncementInputSchema, GenerateAnnouncementOutputSchema, SaveAnnouncementInputSchema, type Announcement, type GenerateAnnouncementInput, type GenerateAnnouncementOutput, type SaveAnnouncementInput } from './announcement-flow.types';
+import { revalidatePath } from 'next/cache';
 
 
 export async function generateAnnouncement(input: GenerateAnnouncementInput): Promise<GenerateAnnouncementOutput> {
@@ -22,8 +23,8 @@ export async function generateAnnouncement(input: GenerateAnnouncementInput): Pr
 
 const generateAnnouncementPrompt = ai.definePrompt({
   name: 'generateAnnouncementPrompt',
-  input: { schema: GenerateAnnouncementInputSchema },
-  output: { schema: GenerateAnnouncementOutputSchema },
+  input: { schema: GenerateAnnouncementInputSchema as any },
+  output: { schema: GenerateAnnouncementOutputSchema as any },
   config: {
     responseMimeType: "application/json",
   },
@@ -38,8 +39,8 @@ Generate a catchy title and a detailed announcement content. The tone should be 
 const generateAnnouncementFlow = ai.defineFlow(
   {
     name: 'generateAnnouncementFlow',
-    inputSchema: GenerateAnnouncementInputSchema,
-    outputSchema: GenerateAnnouncementOutputSchema,
+    inputSchema: GenerateAnnouncementInputSchema as any,
+    outputSchema: GenerateAnnouncementOutputSchema as any,
   },
   async (input) => {
     const { output } = await generateAnnouncementPrompt(input);
@@ -70,6 +71,9 @@ export async function saveAnnouncement(input: SaveAnnouncementInput): Promise<{ 
             readBy: [], 
         });
 
+        revalidatePath('/dashboard');
+        revalidatePath('/admin/announcement');
+
         return { success: true, message: "Announcement published successfully." };
 
     } catch (error: any) {
@@ -81,12 +85,9 @@ export async function saveAnnouncement(input: SaveAnnouncementInput): Promise<{ 
 
 export async function getAnnouncementsForUser(userId: string): Promise<Announcement[]> {
   const adminDb = getAdminDb();
-  if (!adminDb) {
-    console.warn("Cannot get announcements: DB not initialized.");
-    return [];
-  }
+  if (!adminDb) return [];
   try {
-    const snapshot = await adminDb.collection('announcements').orderBy('createdAt', 'desc').get();
+    const snapshot = await adminDb.collection('announcements').get();
     if (snapshot.empty) {
       return [];
     }
@@ -94,19 +95,23 @@ export async function getAnnouncementsForUser(userId: string): Promise<Announcem
     const announcements = snapshot.docs.map(doc => {
       const data = doc.data();
       const readBy: string[] = data.readBy || [];
+      const isNew = userId ? !readBy.includes(userId) : true;
+      const createdAtDate = (data.createdAt as Timestamp)?.toDate?.() || new Date();
+
       return {
         id: doc.id,
-        title: data.title,
-        content: data.content,
-        featureSlug: data.featureSlug,
-        createdAt: (data.createdAt as Timestamp)?.toDate().toISOString() || new Date().toISOString(),
-        isNew: !readBy.includes(userId),
-      } as Announcement;
+        title: data.title || '',
+        content: data.content || '',
+        featureName: data.featureName || '',
+        featureSlug: data.featureSlug || '',
+        createdAt: createdAtDate.toISOString(),
+        isNew: isNew,
+      };
     });
 
-    return announcements;
+    return announcements.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   } catch (error) {
-    console.error("Error fetching announcements:", error);
+    console.error("Error fetching announcements for user:", error);
     return [];
   }
 }

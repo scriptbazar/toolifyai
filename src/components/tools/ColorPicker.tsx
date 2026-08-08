@@ -35,7 +35,7 @@ export function ColorPicker() {
     // RGB to HSL
     const rR = r / 255, gG = g / 255, bB = b / 255;
     const max = Math.max(rR, gG, bB), min = Math.min(rR, gG, bB);
-    let h = 0, s, l = (max + min) / 2;
+    let h = 0, s = 0, l = (max + min) / 2;
 
     if (max !== min) {
       const d = max - min;

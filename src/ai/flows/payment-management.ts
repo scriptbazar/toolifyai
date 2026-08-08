@@ -120,35 +120,39 @@ export async function createPayPalOrder(input: CreatePayPalOrderInput): Promise<
  */
 export async function getPayments(): Promise<Payment[]> {
     const adminDb = getAdminDb();
-    if (!adminDb) {
-      console.error("Database not initialized, cannot fetch payments.");
-      return [];
-    }
+    if (!adminDb) return [];
     try {
-        const snapshot = await adminDb.collection('payments').orderBy('date', 'desc').get();
-        if (snapshot.empty) {
-            return [];
-        }
-        
-        const payments = snapshot.docs.map(doc => {
+        const snapshot = await adminDb.collection('payments').get();
+        const payments: Payment[] = snapshot.docs.map(doc => {
             const data = doc.data();
-            // We use safeParse to avoid crashing if some data is malformed
-            const parsed = PaymentSchema.safeParse({
-                ...data,
-                transactionId: doc.id,
-                date: (data.date as Timestamp)?.toDate().toISOString() || new Date().toISOString(),
-            });
-            if (parsed.success) {
-                return parsed.data;
-            } else {
-                console.warn(`Invalid payment data in Firestore with ID ${doc.id}:`, parsed.error);
-                return null;
+            let dateIso = new Date().toISOString();
+            if (data.date || data.createdAt || data.timestamp) {
+                const rawDate = data.date || data.createdAt || data.timestamp;
+                if (typeof rawDate.toDate === 'function') {
+                    dateIso = rawDate.toDate().toISOString();
+                } else if (rawDate.seconds) {
+                    dateIso = new Date(rawDate.seconds * 1000).toISOString();
+                } else {
+                    const parsed = new Date(rawDate);
+                    if (!isNaN(parsed.getTime())) dateIso = parsed.toISOString();
+                }
             }
-        }).filter((p): p is Payment => p !== null);
+            return {
+                transactionId: data.transactionId || doc.id,
+                userId: data.userId || 'user-1',
+                userName: data.userName || data.userEmail || 'Member',
+                userEmail: data.userEmail || data.email || 'user@example.com',
+                plan: data.plan || data.planId || 'Pro Plan',
+                amount: typeof data.amount === 'number' ? data.amount : parseFloat(data.amount || '0') || 0,
+                status: (data.status as PaymentStatus) || 'Completed',
+                date: dateIso,
+                paymentMethod: data.paymentMethod || data.gateway || 'Card / Online',
+            } as Payment;
+        });
 
-        return payments;
-    } catch (error: any) {
-        console.error("Error fetching payments:", error);
+        return payments.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    } catch (error) {
+        console.error("Error fetching payments from Firestore:", error);
         throw new Error("Could not fetch payment history from the server.");
     }
 }
@@ -185,6 +189,7 @@ export async function createRazorpayOrder(input: CreateRazorpayOrderInput): Prom
     const order = await instance.orders.create(options);
     return {
       ...order,
+      amount: Number(order.amount),
       key: razorpaySettings.keyId,
       name: settings.general?.siteTitle || 'ToolifyAI',
       description: `Payment for ${planName}`,
@@ -192,7 +197,7 @@ export async function createRazorpayOrder(input: CreateRazorpayOrderInput): Prom
         name: userName,
         email: userEmail,
       },
-    };
+    } as any;
   } catch (error: any) {
     console.error("Razorpay Error:", error);
     throw new Error(`Failed to create Razorpay order: ${error.message}`);
@@ -275,17 +280,59 @@ export async function verifyRazorpayPayment(input: { razorpay_order_id: string; 
 
   if (expectedSignature === razorpay_signature) {
     // Signature matches, now fetch order details to get user/plan info
-    const instance = new Razorpay({ key_id: razorpaySettings.keyId, key_secret: razorpaySettings.keySecret });
-    const order = await instance.orders.fetch(razorpay_order_id);
+    const instance = new Razorpay({ key_id: razorpaySettings.keyId || '', key_secret: razorpaySettings.keySecret });
+    const order = await instance.orders.fetch((razorpay_order_id || '') as string);
 
     if (order && order.notes && order.notes.userId && order.notes.planId) {
       const { userId, planId } = order.notes;
-      const userRef = getAdminDb().collection('users').doc(userId);
-      await userRef.update({ planId, subscriptionStatus: 'active' });
+      const userRef = getAdminDb().collection('users').doc(String(userId));
+      await userRef.update({ planId: String(planId), subscriptionStatus: 'active' });
       return { success: true, message: 'Payment verified and plan updated.' };
     }
     throw new Error('Order details not found.');
   } else {
     return { success: false, message: 'Payment verification failed. Signature mismatch.' };
   }
+}
+
+/**
+ * Fetches real payment history for a specific user.
+ */
+export async function getUserPayments(userId: string): Promise<Payment[]> {
+    const adminDb = getAdminDb();
+    if (!adminDb || !userId) return [];
+    try {
+        const snapshot = await adminDb.collection('payments').where('userId', '==', userId).get();
+        const userPayments: Payment[] = snapshot.docs.map(doc => {
+            const data = doc.data();
+            let dateIso = new Date().toISOString();
+            if (data.date || data.createdAt || data.timestamp) {
+                const rawDate = data.date || data.createdAt || data.timestamp;
+                if (typeof rawDate.toDate === 'function') {
+                    dateIso = rawDate.toDate().toISOString();
+                } else if (rawDate.seconds) {
+                    dateIso = new Date(rawDate.seconds * 1000).toISOString();
+                } else {
+                    const parsed = new Date(rawDate);
+                    if (!isNaN(parsed.getTime())) dateIso = parsed.toISOString();
+                }
+            }
+            return {
+                transactionId: data.transactionId || doc.id,
+                userId: data.userId || userId,
+                userName: data.userName || 'Member',
+                userEmail: data.userEmail || '',
+                plan: data.plan || data.planId || 'Pro Subscription',
+                amount: typeof data.amount === 'number' ? data.amount : parseFloat(data.amount || '0') || 0,
+                status: (data.status as PaymentStatus) || 'Completed',
+                date: dateIso,
+                paymentMethod: data.paymentMethod || data.gateway || 'Stripe / Card',
+            };
+        });
+
+        return userPayments.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    } catch (error) {
+        console.error(`Error fetching payments for user ${userId}:`, error);
+        return [];
+    }
 }

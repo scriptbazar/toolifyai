@@ -25,9 +25,17 @@ export function CompressPdf() {
 
   const handleFile = (file: File) => {
     if (file && file.type === 'application/pdf') {
-        setPdfFile(file);
-        setOriginalSize(file.size);
-        setCompressedSize(null);
+      if (file.size > 50 * 1024 * 1024) {
+        toast({
+          title: 'File Too Large',
+          description: 'Please upload a PDF smaller than 50MB for smooth browser processing.',
+          variant: 'destructive',
+        });
+        return;
+      }
+      setPdfFile(file);
+      setOriginalSize(file.size);
+      setCompressedSize(null);
     } else {
       toast({ title: 'Invalid File', description: 'Please upload a valid PDF file.', variant: 'destructive' });
     }
@@ -53,7 +61,7 @@ export function CompressPdf() {
 
       const fileBytes = await pdfFile.arrayBuffer();
       const pdfDoc = await PDFDocument.load(fileBytes);
-      const imageObjects = pdfDoc.context.indirectObjects.filter(obj => obj.get('Subtype')?.toString() === '/Image');
+      const imageObjects = (pdfDoc.context as any).indirectObjects.filter((obj: any) => obj.get('Subtype')?.toString() === '/Image');
       
       let imagesCompressed = 0;
 
@@ -62,7 +70,7 @@ export function CompressPdf() {
           if (stream?.contents) {
               try {
                   const image = await pdfDoc.embedJpg(stream.contents);
-                  const newImageBytes = await image.save();
+                  const newImageBytes = await (image as any).save?.() || stream.contents;
                   
                   // This is a simplified approach; direct replacement is complex.
                   // For a more robust client-side solution, we'd need to re-render pages if we can't replace the object.

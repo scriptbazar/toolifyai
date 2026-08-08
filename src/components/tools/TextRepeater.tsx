@@ -28,6 +28,11 @@ export function TextRepeater() {
         return;
     }
 
+    if (repeatCount > 10000) {
+      toast({ title: 'Limit Exceeded!', description: 'Maximum 10,000 repetitions allowed to prevent browser freeze.', variant: 'destructive'});
+      return;
+    }
+
     const separator = addNewLine ? '\n' : ' ';
     const result = Array(repeatCount).fill(inputText).join(separator);
     setOutputText(result);

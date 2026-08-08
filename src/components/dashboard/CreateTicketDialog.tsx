@@ -70,7 +70,7 @@ const CountdownTimer = ({ expiryDate }: { expiryDate: Date }) => {
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Clock className="h-4 w-4" />
             <span>
-                This ticket will be deleted in: {timeLeft.days}d {timeLeft.h}h {timeLeft.minutes}m {timeLeft.seconds}s
+                This ticket will be deleted in: {timeLeft.days}d {timeLeft.hours}h {timeLeft.minutes}m {timeLeft.seconds}s
             </span>
         </div>
     );

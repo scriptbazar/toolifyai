@@ -1,47 +1,82 @@
-
 'use client';
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { AdminToolFilters } from './AdminToolFilters';
-import { AdminToolTable } from '@/components/tools/AdminToolTable';
-
-interface Tool {
-  id: string;
-  name: string;
-  description: string;
-  icon: string;
-  slug: string;
-  category: string;
-  plan: 'Free' | 'Pro';
-  isNew: boolean;
-  status: 'Active' | 'Disabled' | 'Maintenance' | 'Coming Soon' | 'New Version' | 'Beta';
-}
+import type { Tool } from '@/ai/flows/tool-management.types';
+import { AdminToolTable } from './AdminToolTable';
+import { db } from '@/lib/firebase';
+import { collection, query, onSnapshot, Timestamp } from 'firebase/firestore';
 
 interface AdminToolTableClientProps {
-  allTools: Tool[];
-  onToolUpdate: () => void;
+  initialTools?: Tool[];
+  onToolUpdate?: () => void;
+  onLiveChange?: (live: boolean) => void;
 }
 
-export function AdminToolTableClient({ allTools, onToolUpdate }: AdminToolTableClientProps) {
-  const [filteredTools, setFilteredTools] = React.useState(allTools);
+export function AdminToolTableClient({ initialTools = [], onToolUpdate, onLiveChange }: AdminToolTableClientProps) {
+  const [allTools, setAllTools] = React.useState<Tool[]>(initialTools);
+  const [filteredTools, setFilteredTools] = React.useState<Tool[]>(initialTools);
   const [currentPage, setCurrentPage] = React.useState(1);
   const router = useRouter();
 
-  const totalPages = Math.ceil(filteredTools.length / 10);
-  
-  // This effect ensures that if the filtered list shrinks,
-  // we don't stay on a page that no longer exists.
+  // ── Real-time Firestore listener for tools ─────────────────────────────────
+  React.useEffect(() => {
+    const q = query(collection(db, 'tools'));
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const incoming: Tool[] = snapshot.docs.map(doc => {
+          const data = doc.data();
+          let createdAt: string | undefined;
+          if (data.createdAt instanceof Timestamp) {
+            createdAt = data.createdAt.toDate().toISOString();
+          } else if (data.createdAt?.seconds) {
+            createdAt = new Date(data.createdAt.seconds * 1000).toISOString();
+          } else if (typeof data.createdAt === 'string') {
+            createdAt = data.createdAt;
+          }
+
+          return {
+            id: doc.id,
+            name: data.name || doc.id,
+            slug: data.slug || doc.id,
+            description: data.description || '',
+            category: data.category || 'miscellaneous',
+            plan: data.plan || 'Free',
+            isNew: Boolean(data.isNew),
+            status: data.status || 'Active',
+            icon: data.icon || 'Wrench',
+            howToUse: Array.isArray(data.howToUse) ? data.howToUse : undefined,
+            createdAt: createdAt || new Date().toISOString(),
+          };
+        });
+
+        incoming.sort((a, b) => a.name.localeCompare(b.name));
+        setAllTools(incoming);
+        setFilteredTools(incoming);
+        onLiveChange?.(true);
+      },
+      (error) => {
+        console.error('tools onSnapshot error:', error);
+        onLiveChange?.(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [onLiveChange]);
+
+  const totalPages = Math.max(Math.ceil(filteredTools.length / 10), 1);
+
   React.useEffect(() => {
     if (currentPage > totalPages) {
       setCurrentPage(Math.max(1, totalPages));
     }
   }, [filteredTools, totalPages, currentPage]);
 
-
   const handleRefresh = () => {
-    // This is a simple way to trigger a re-fetch of server data in App Router
     router.refresh();
+    onToolUpdate?.();
   };
 
   return (

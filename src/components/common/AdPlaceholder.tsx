@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
@@ -23,9 +23,24 @@ interface UserData {
 }
 
 const AdSlot = ({ adCode }: { adCode: string }) => {
-  // Use dangerouslySetInnerHTML to ensure script tags from ad providers are executed correctly.
-  // React's normal rendering process can interfere with how third-party ad scripts work.
-  return <div dangerouslySetInnerHTML={{ __html: adCode }} />;
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!containerRef.current || !adCode) return;
+    containerRef.current.innerHTML = adCode;
+
+    const scripts = containerRef.current.querySelectorAll('script');
+    scripts.forEach((oldScript) => {
+      const newScript = document.createElement('script');
+      Array.from(oldScript.attributes).forEach((attr) =>
+        newScript.setAttribute(attr.name, attr.value)
+      );
+      newScript.text = oldScript.text;
+      oldScript.parentNode?.replaceChild(newScript, oldScript);
+    });
+  }, [adCode]);
+
+  return <div ref={containerRef} className="w-full flex justify-center items-center overflow-hidden" />;
 };
 
 
@@ -44,16 +59,21 @@ export function AdPlaceholder({ className, adSlotId, adSettings }: AdPlaceholder
       if (firebaseUser) {
         const userDocRef = doc(db, 'users', firebaseUser.uid);
         try {
-          const userDocSnap = await getDoc(userDocRef);
-          if (userDocSnap.exists()) {
-            const data = userDocSnap.data();
+          const fetchDocWithTimeout = async () => {
+            const fetchPromise = getDoc(userDocRef);
+            const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500));
+            const snap = await Promise.race([fetchPromise, timeoutPromise]);
+            return snap && snap.exists() ? snap.data() : null;
+          };
+          const data = await fetchDocWithTimeout();
+          if (data) {
             setUserData({ planId: data.planId || 'free', role: data.role || 'user' });
           } else {
-            setUserData({ planId: 'free', role: 'user' }); // Default if no doc
+            setUserData({ planId: 'free', role: 'user' });
           }
         } catch (error) {
           console.error("Failed to fetch user data:", error);
-          setUserData({ planId: 'free', role: 'user' }); // Default on error
+          setUserData({ planId: 'free', role: 'user' });
         }
       } else {
         setUserData({ planId: 'free', role: 'user' }); // Treat non-logged-in users as free users

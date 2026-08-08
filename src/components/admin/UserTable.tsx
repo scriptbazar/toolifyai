@@ -10,7 +10,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
@@ -68,11 +68,14 @@ export function UserTable({ users, onRoleChange, onDeleteUser }: UserTableProps)
         </TableHeader>
         <TableBody>
           {users.length > 0 ? (
-            users.map(user => (
+            users.map(user => {
+              const avatarUrl = (user as any).avatar || (user as any).photoURL || (user.email ? `https://i.pravatar.cc/150?u=${encodeURIComponent(user.email)}` : 'https://i.pravatar.cc/150');
+              return (
               <TableRow key={user.id}>
                 <TableCell className="font-medium">
-                   <div className="flex items-center gap-2">
-                     <Avatar className="h-8 w-8">
+                   <div className="flex items-center gap-2.5">
+                     <Avatar className="h-9 w-9">
+                        <AvatarImage src={avatarUrl} alt={user.name} />
                         <AvatarFallback>{user.name?.[0]?.toUpperCase() || 'U'}</AvatarFallback>
                      </Avatar>
                      <span>{user.name}</span>
@@ -154,7 +157,8 @@ export function UserTable({ users, onRoleChange, onDeleteUser }: UserTableProps)
                   </DropdownMenu>
                 </TableCell>
               </TableRow>
-            ))
+            );
+            })
           ) : (
             <TableRow>
               <TableCell colSpan={6} className="text-center h-24">

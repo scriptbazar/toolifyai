@@ -14,8 +14,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
 import { aiWriter, generateMetaDescription, generateTargetKeywords } from '@/ai/flows/ai-writer';
-import { upsertPost, getCategories, getPosts, type Category, type Post } from '@/ai/flows/blog-management';
-import { Wand2, Send, Loader2, Save, ArrowLeft, Target, Heading, Bold, Italic, List, ListOrdered, ArrowDownLeft, ArrowUpRight, AlignLeft, AlignCenter, AlignRight, AlignJustify, Palette, Youtube, Link as LinkIcon, Image as ImageIcon, Clock, UploadCloud, Eye, Code } from 'lucide-react';
+import { upsertPost, getCategories, getPosts } from '@/ai/flows/blog-management';
+import type { Category, Post } from '@/ai/flows/blog-management.types';
+import { Wand2, Send, Loader2, Save, ArrowLeft, Target, Heading, Bold, Italic, List, ListOrdered, ArrowDownLeft, ArrowUpRight, AlignLeft, AlignCenter, AlignRight, AlignJustify, Palette, Youtube, Link as LinkIcon, Image as ImageIcon, Clock, UploadCloud, Eye, Code, Wifi } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -27,6 +28,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { auth, db } from '@/lib/firebase';
+import { collection, onSnapshot, type QuerySnapshot, type DocumentData } from 'firebase/firestore';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { generateImage } from '@/ai/flows/media-management';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
@@ -93,46 +95,34 @@ export default function AddNewPostPage() {
   });
   
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-        setUser(currentUser);
+    const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
     });
-    
-    async function fetchCategoriesAndPosts() {
-      try {
-        const [fetchedCategories, fetchedPosts] = await Promise.all([
-          getCategories(),
-          getPosts(),
-        ]);
-        
-        const categoryCounts = fetchedPosts.reduce((acc, post) => {
-          const categoryName = post.category;
-          if (categoryName) {
-              acc[categoryName] = (acc[categoryName] || 0) + 1;
-          }
-          return acc;
-        }, {} as Record<string, number>);
 
-        const categoriesWithCounts = fetchedCategories.map(cat => ({
-          ...cat,
-          count: categoryCounts[cat.name] || 0,
+    const unsubscribeCategories = onSnapshot(
+      collection(db, 'blogCategories'),
+      (snap: QuerySnapshot<DocumentData>) => {
+        const cats = snap.docs.map(doc => ({
+          id: doc.id,
+          name: doc.data().name || '',
+          slug: doc.data().slug || doc.id,
+          description: doc.data().description || '',
+          count: doc.data().count || 0,
         }));
-        
-        setCategories(categoriesWithCounts);
-      } catch (error) {
-        toast({
-          title: "Error",
-          description: "Could not load categories.",
-          variant: "destructive",
-        });
-      } finally {
+        setCategories(cats);
+        setLoadingCategories(false);
+      },
+      (error: any) => {
+        console.error('Categories onSnapshot error:', error);
         setLoadingCategories(false);
       }
-    }
+    );
 
-    fetchCategoriesAndPosts();
-    
-    return () => unsubscribe();
-  }, [toast]);
+    return () => {
+      unsubscribeAuth();
+      unsubscribeCategories();
+    };
+  }, []);
 
   const imageUrlValue = form.watch('imageUrl');
 
@@ -451,7 +441,17 @@ export default function AddNewPostPage() {
                   <ArrowLeft className="h-4 w-4" />
                   Back To All Posts
                 </Link>
-                <h1 className="text-3xl font-bold tracking-tight">Add New Post</h1>
+                <h1 className="text-3xl font-bold tracking-tight flex items-center gap-3">
+                  Add New Post
+                  <span className="flex items-center gap-1.5 text-xs font-normal text-emerald-500 whitespace-nowrap">
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                    </span>
+                    <Wifi className="h-3 w-3" />
+                    Live Firestore Sync
+                  </span>
+                </h1>
               </div>
               <div className="flex gap-2">
                  <Button type="button" variant="outline" onClick={handlePreview}>

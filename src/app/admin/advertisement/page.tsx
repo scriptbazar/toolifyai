@@ -12,6 +12,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Save, Ban, Bot, Edit, Loader2, SlidersHorizontal, Code, ChevronDown, Monitor, Smartphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getSettings, updateSettings } from '@/ai/flows/settings-management';
+import { clearCache } from '@/ai/flows/utility-actions';
 import type { AdvertisementSettings, ManualAdSlot } from '@/ai/flows/settings-management.types';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -66,18 +67,20 @@ export default function AdvertisementPage() {
     async function fetchSettings() {
       try {
         const appSettings = await getSettings();
-        const adSettings = appSettings.advertisement || {};
+        const adSettings = (appSettings.advertisement || {}) as any;
         const existingSlots = adSettings.manualAdSlots || [];
         
         const allDefaultSlots = defaultManualAdSlots.flatMap(group => group.slots);
 
         // Merge existing settings with defaults
         const mergedSlots = allDefaultSlots.map(defaultSlot => {
-            const existingSlot = existingSlots.find(s => s.id === defaultSlot.id);
+            const existingSlot = existingSlots.find((s: any) => s.id === defaultSlot.id);
             return existingSlot ? { ...defaultSlot, ...existingSlot, showOn: { ...defaultSlot.showOn, ...existingSlot.showOn } } : defaultSlot;
         });
 
         setSettings({
+            adType: 'none',
+            showAdsForPro: false,
             ...adSettings,
             manualAdSlots: mergedSlots,
         });
@@ -124,9 +127,10 @@ export default function AdvertisementPage() {
     setIsSaving(true);
     try {
       await updateSettings({ advertisement: settings });
+      await clearCache();
       toast({
-        title: 'Success!',
-        description: 'Advertisement settings have been saved.',
+        title: 'Ad Settings Saved & Applied Live!',
+        description: 'Advertisement configurations (Auto Ads script / Manual Ad Slots) have been updated and are now active in real-time across the website.',
       });
     } catch (error: any) {
       console.error('Failed to save settings:', error);

@@ -1,11 +1,9 @@
 
-// Import the functions you need from the SDKs you need
 import { initializeApp, getApps, getApp, type FirebaseOptions } from "firebase/app";
 import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { initializeFirestore, getFirestore, memoryLocalCache, type Firestore } from "firebase/firestore";
 
 // Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig: FirebaseOptions = {
   apiKey: "AIzaSyCr9mGn2d7OWTX3B-TKxvO3kb7gB_yABdE",
   authDomain: "toolifyai-7sfvi.firebaseapp.com",
@@ -19,6 +17,15 @@ const firebaseConfig: FirebaseOptions = {
 // Initialize Firebase
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = getFirestore(app);
+
+// Initialize Firestore cleanly
+let db: Firestore;
+try {
+  db = typeof window !== 'undefined'
+    ? initializeFirestore(app, { localCache: memoryLocalCache() })
+    : getFirestore(app);
+} catch (e) {
+  db = getFirestore(app);
+}
 
 export { app, auth, db };

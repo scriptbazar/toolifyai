@@ -85,7 +85,7 @@ export default function SiteSettingsPage() {
       setLoading(true);
       try {
         const appSettings = await getSettings();
-        let generalData = appSettings.general || {};
+        let generalData = (appSettings.general || {}) as any;
 
         if (generalData.security?.maintenanceModeUntil && typeof generalData.security.maintenanceModeUntil === 'string') {
           generalData.security.maintenanceModeUntil = new Date(generalData.security.maintenanceModeUntil);
@@ -151,7 +151,7 @@ export default function SiteSettingsPage() {
             },
         };
 
-        setSettings(mergedSettings);
+        setSettings(mergedSettings as any);
 
       } catch (error) {
         console.error('Failed to fetch settings:', error);
@@ -207,15 +207,15 @@ export default function SiteSettingsPage() {
   
   const handleSecurityChange = (field: string, value: any) => {
     setSettings(prev => {
-        if (!prev) return null;
+        if (!prev) return prev;
         const newSecuritySettings = { ...(prev.security || {}), [field]: value };
-        return { ...prev, security: newSecuritySettings };
+        return { ...prev, security: newSecuritySettings as any };
     });
   };
   
   const handle2faMethodChange = (method: 'email' | 'authenticatorApp' | 'mobileNumber', checked: boolean) => {
-     setSettings(prev => {
-        if (!prev) return null;
+     setSettings((prev: any) => {
+        if (!prev) return prev;
         return {
             ...prev,
             security: {
@@ -234,9 +234,10 @@ export default function SiteSettingsPage() {
     setIsSaving(true);
     try {
       await updateSettings({ general: settings });
+      await clearCache();
       toast({
-        title: 'Success!',
-        description: "Site settings have been saved. Use the 'Clear Cache' button to apply changes immediately.",
+        title: 'Saved & Applied Live!',
+        description: 'Site settings have been updated and applied to the live website in real-time.',
       });
     } catch (error: any) {
       console.error('Failed to save settings:', error);
@@ -577,7 +578,7 @@ export default function SiteSettingsPage() {
                                         <PopoverContent className="w-auto p-0">
                                             <Calendar
                                                 mode="single"
-                                                selected={settings.security?.maintenanceModeUntil}
+                                                selected={settings.security?.maintenanceModeUntil ? new Date(settings.security.maintenanceModeUntil) : undefined}
                                                 onSelect={(date) => handleSecurityChange('maintenanceModeUntil', date)}
                                                 initialFocus
                                             />

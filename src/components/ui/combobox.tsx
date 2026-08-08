@@ -60,9 +60,9 @@ export function Combobox({
           <CommandList>
             <CommandEmpty>{notFoundMessage}</CommandEmpty>
             <CommandGroup>
-              {items.map((item) => (
+              {items.map((item, index) => (
                 <CommandItem
-                  key={item.value}
+                  key={`${item.value}-${item.label}-${index}`}
                   value={item.label} // Search against the label
                   onSelect={() => {
                     onValueChange(item.value === value ? "" : item.value)

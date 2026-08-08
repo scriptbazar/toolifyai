@@ -37,8 +37,8 @@ export default function SidebarManagementPage() {
         const appSettings = await getSettings();
         const sidebarSettings = appSettings.sidebar || {};
         setSettings({
-            toolSidebar: { ...initialSettings.toolSidebar, ...sidebarSettings.toolSidebar },
-            blogSidebar: { ...initialSettings.blogSidebar, ...sidebarSettings.blogSidebar },
+            toolSidebar: { ...initialSettings.toolSidebar, ...sidebarSettings.toolSidebar } as any,
+            blogSidebar: { ...initialSettings.blogSidebar, ...sidebarSettings.blogSidebar } as any,
         });
       } catch (error) {
         console.error('Failed to fetch settings:', error);

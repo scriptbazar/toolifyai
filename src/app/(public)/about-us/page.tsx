@@ -37,13 +37,19 @@ const teamMembers = [
     { name: 'Priya Verma', role: 'Lead Developer', avatar: 'https://i.pravatar.cc/150?u=priya' },
     { name: 'Amit Kumar', role: 'Head of Product', avatar: 'https://i.pravatar.cc/150?u=amit' },
     { name: 'Sunita Singh', role: 'Marketing Lead', avatar: 'https://i.pravatar.cc/150?u=sunita' },
-    { name: 'Anjali Sharma', role: 'UI/UX Designer', avatar: 'https://i.pravatar.cc/150?u=anjali' },
 ];
 
 export default async function AboutUsPage() {
   const settings = await getSettings();
-  const missionImage = settings.placeholderImages?.aboutUs.mission;
-  const storyImage = settings.placeholderImages?.aboutUs.story;
+
+  const defaultMissionSrc = "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80";
+  const defaultStorySrc = "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=800&q=80";
+
+  const rawMissionSrc = settings.placeholderImages?.aboutUs.mission?.src;
+  const missionSrc = (!rawMissionSrc || rawMissionSrc.includes('picsum.photos')) ? defaultMissionSrc : rawMissionSrc;
+
+  const rawStorySrc = settings.placeholderImages?.aboutUs.story?.src;
+  const storySrc = (!rawStorySrc || rawStorySrc.includes('picsum.photos')) ? defaultStorySrc : rawStorySrc;
 
   return (
     <div className="bg-background">
@@ -65,17 +71,14 @@ export default async function AboutUsPage() {
       <section className="bg-card py-16 md:py-24">
         <div className="container mx-auto px-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-center">
-                <div className="relative aspect-video w-full rounded-lg overflow-hidden shadow-lg">
-                    {missionImage && (
-                        <Image 
-                            src={missionImage.src}
-                            alt="Our Mission"
-                            width={missionImage.width}
-                            height={missionImage.height}
-                            className="object-cover w-full h-full"
-                            data-ai-hint={missionImage.hint}
-                        />
-                    )}
+                <div className="relative aspect-video w-full rounded-2xl overflow-hidden shadow-xl border">
+                    <Image 
+                        src={missionSrc}
+                        alt="Our Mission"
+                        width={800}
+                        height={600}
+                        className="object-cover w-full h-full"
+                    />
                 </div>
                 <div className="text-center md:text-left">
                     <div className="flex items-center justify-center md:justify-start gap-3 mb-4">
@@ -119,17 +122,14 @@ export default async function AboutUsPage() {
                         </p>
                     </div>
                 </div>
-                <div className="relative aspect-video w-full rounded-lg overflow-hidden shadow-lg">
-                    {storyImage && (
-                        <Image 
-                            src={storyImage.src}
-                            alt="Our Story"
-                            width={storyImage.width}
-                            height={storyImage.height}
-                            className="object-cover w-full h-full"
-                            data-ai-hint={storyImage.hint}
-                        />
-                    )}
+                <div className="relative aspect-video w-full rounded-2xl overflow-hidden shadow-xl border">
+                    <Image 
+                        src={storySrc}
+                        alt="Our Story"
+                        width={800}
+                        height={600}
+                        className="object-cover w-full h-full"
+                    />
                 </div>
             </div>
         </div>

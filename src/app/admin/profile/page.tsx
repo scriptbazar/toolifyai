@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { doc, getDoc } from 'firebase/firestore';
@@ -174,9 +174,15 @@ export default function AdminProfilePage() {
         <CardContent className="p-6">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-                <Avatar className="h-20 w-20 text-3xl">
-                    <AvatarFallback>{profile.firstName?.[0]?.toUpperCase()}</AvatarFallback>
-                </Avatar>
+                {(() => {
+                  const avatarSrc = (profile as any).avatar || (profile as any).photoURL || (profile.email ? `https://i.pravatar.cc/150?u=${encodeURIComponent(profile.email)}` : 'https://i.pravatar.cc/150');
+                  return (
+                    <Avatar className="h-20 w-20 text-3xl">
+                        <AvatarImage src={avatarSrc} alt={profile.firstName} />
+                        <AvatarFallback>{profile.firstName?.[0]?.toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                  );
+                })()}
                 <div>
                     <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">{profile.firstName} {profile.lastName} <Badge variant="outline" className="p-1 justify-center text-sm"><UserCog className="h-3 w-3 mr-1"/>{profile.role}</Badge></h1>
                     

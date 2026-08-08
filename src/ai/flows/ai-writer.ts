@@ -7,6 +7,7 @@
 
 import { z } from 'zod';
 import { ai } from '@/ai/genkit';
+import { googleAI } from '@genkit-ai/google-genai';
 
 
 const GenerateSampleTextInputSchema = z.object({
@@ -24,16 +25,17 @@ export async function generateSampleText(input?: z.infer<typeof GenerateSampleTe
 const generateSampleTextFlow = ai.defineFlow(
   {
     name: 'generateSampleTextFlow',
-    inputSchema: GenerateSampleTextInputSchema,
-    outputSchema: GenerateSampleTextOutputSchema,
+    inputSchema: GenerateSampleTextInputSchema as any,
+    outputSchema: GenerateSampleTextOutputSchema as any,
   },
   async (input) => {
     const { output } = await ai.generate({
+      model: googleAI.model('gemini-flash-latest'),
       prompt: `Generate a short, interesting sample text. It could be a famous quote, a short poem, a fun fact, or a single witty sentence.
       ${input.topic ? `The topic should be related to: ${input.topic}.` : ''}
       The text should be suitable for demonstrating a handwriting font. Keep it concise.`,
       output: {
-        schema: GenerateSampleTextOutputSchema,
+        schema: GenerateSampleTextOutputSchema as any,
       },
     });
 
@@ -62,14 +64,15 @@ export async function aiWriter(input: z.infer<typeof AiWriterInputSchema>): Prom
 const aiWriterFlow = ai.defineFlow(
   {
     name: 'aiWriterFlow',
-    inputSchema: AiWriterInputSchema,
-    outputSchema: AiWriterOutputSchema,
+    inputSchema: AiWriterInputSchema as any,
+    outputSchema: AiWriterOutputSchema as any,
   },
   async ({ topic, length, tone }) => {
     const { output } = await ai.generate({
+      model: googleAI.model('gemini-flash-latest'),
       prompt: `Write a ${length.toLowerCase()}, ${tone.toLowerCase()} blog post about "${topic}". The output should be a single string of well-structured HTML, including headings (h2, h3), paragraphs (p), and lists (ul, li).`,
       output: {
-        schema: AiWriterOutputSchema,
+        schema: AiWriterOutputSchema as any,
       },
     });
      if (!output) {
@@ -94,15 +97,16 @@ export async function generateMetaDescription(input: z.infer<typeof GenerateMeta
 
 const generateMetaDescriptionFlow = ai.defineFlow({
     name: 'generateMetaDescriptionFlow',
-    inputSchema: GenerateMetaDescriptionInputSchema,
-    outputSchema: GenerateMetaDescriptionOutputSchema
+    inputSchema: GenerateMetaDescriptionInputSchema as any,
+    outputSchema: GenerateMetaDescriptionOutputSchema as any
 }, async ({ title, content, targetKeyword }) => {
     const { output } = await ai.generate({
+      model: googleAI.model('gemini-flash-latest'),
         prompt: `Based on the following blog post title and content, write a compelling, SEO-friendly meta description under 160 characters. ${targetKeyword ? `The target keyword is "${targetKeyword}".` : ''}
         
         Title: ${title}
         Content: ${content.substring(0, 1000)}...`,
-        output: { schema: GenerateMetaDescriptionOutputSchema }
+        output: { schema: GenerateMetaDescriptionOutputSchema as any }
     });
      if (!output) {
       throw new Error('Failed to generate meta description.');
@@ -124,15 +128,16 @@ export async function generateTargetKeywords(input: z.infer<typeof GenerateTarge
 
 const generateTargetKeywordsFlow = ai.defineFlow({
     name: 'generateTargetKeywordsFlow',
-    inputSchema: GenerateTargetKeywordsInputSchema,
-    outputSchema: GenerateTargetKeywordsOutputSchema
+    inputSchema: GenerateTargetKeywordsInputSchema as any,
+    outputSchema: GenerateTargetKeywordsOutputSchema as any
 }, async ({ title, content }) => {
     const { output } = await ai.generate({
+      model: googleAI.model('gemini-flash-latest'),
         prompt: `Based on the following blog post title and content, suggest a comma-separated list of 3-5 relevant SEO target keywords.
         
         Title: ${title}
         Content: ${content.substring(0, 1000)}...`,
-        output: { schema: GenerateTargetKeywordsOutputSchema }
+        output: { schema: GenerateTargetKeywordsOutputSchema as any }
     });
     if (!output) {
       throw new Error('Failed to generate keywords.');

@@ -6,7 +6,7 @@ import { getUserActivity } from '@/ai/flows/user-activity';
 import type { UserActivity, UserActivityType } from '@/ai/flows/user-activity.types';
 import { BarChart3, Clock, Type, FileText, Newspaper, HelpCircle, Activity, ArrowLeft, ArrowRight } from 'lucide-react';
 import { UsageHistoryClient } from './_components/UsageHistoryClient';
-import { getAdminAuth } from '@/lib/firebase-admin-auth';
+import { verifySessionOrToken } from '@/lib/firebase-admin-auth';
 import { cookies } from 'next/headers';
 
 const ACTIVITY_FETCH_LIMIT = 100;
@@ -14,9 +14,12 @@ const ACTIVITY_FETCH_LIMIT = 100;
 export default async function UsageHistoryPage() {
     let uid = '';
     try {
-        const session = cookies().get('session')?.value || '';
-        const decodedClaims = await getAdminAuth().verifySessionCookie(session);
-        uid = decodedClaims.uid;
+        const cookieStore = await cookies();
+        const session = cookieStore.get('session')?.value || '';
+        const decodedClaims = await verifySessionOrToken(session);
+        if (decodedClaims) {
+            uid = decodedClaims.uid;
+        }
     } catch (error) {
         console.error("Error getting user session for usage history:", error);
     }

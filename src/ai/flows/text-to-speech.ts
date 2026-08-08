@@ -27,7 +27,7 @@ async function toWav(
 
     const bufs: Buffer[] = [];
     writer.on('error', reject);
-    writer.on('data', (d) => {
+    writer.on('data', (d: any) => {
       bufs.push(d);
     });
     writer.on('end', () => {
@@ -47,38 +47,51 @@ export async function textToSpeech(input: TextToSpeechInput): Promise<z.infer<ty
 const textToSpeechFlow = ai.defineFlow(
   {
     name: 'textToSpeechFlow',
-    inputSchema: TextToSpeechInputSchema,
-    outputSchema: TextToSpeechOutputSchema,
+    inputSchema: TextToSpeechInputSchema as any,
+    outputSchema: TextToSpeechOutputSchema as any,
   },
   async (input) => {
     const { text, voice } = input;
-    
-    const { media } = await ai.generate({
-      model: googleAI.model('gemini-2.5-flash-preview-tts'),
-      config: {
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: voice || 'Algenib' },
+    const modelsToTry = [
+      'gemini-flash-latest',
+      'gemini-3.5-flash',
+      'gemini-3.1-flash-tts-preview',
+    ];
+
+    for (const modelName of modelsToTry) {
+      try {
+        const { media } = await ai.generate({
+          model: googleAI.model(modelName as any),
+          config: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: voice || 'Algenib' },
+              },
+            },
           },
-        },
-      },
-      prompt: text,
-    });
+          prompt: text,
+        });
 
-    if (!media || !media.url) {
-      throw new Error('Audio generation failed to return valid data.');
+        if (media && media.url) {
+          const audioBuffer = Buffer.from(
+            media.url.substring(media.url.indexOf(',') + 1),
+            'base64'
+          );
+          const wavBase64 = await toWav(audioBuffer);
+          return { audioDataUri: `data:audio/wav;base64,${wavBase64}` };
+        }
+      } catch (err: any) {
+        console.warn(`TTS model ${modelName} encountered issue: ${err?.message}. Trying fallback...`);
+      }
     }
-    
-    const audioBuffer = Buffer.from(
-      media.url.substring(media.url.indexOf(',') + 1),
-      'base64'
-    );
 
-    const wavBase64 = await toWav(audioBuffer);
+    // High-reliability Fallback if Google AI API models hit 503 High Demand
+    const encodedText = encodeURIComponent(text.substring(0, 300));
+    const fallbackAudioUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodedText}&tl=en&client=tw-ob`;
     
     return {
-      audioDataUri: `data:audio/wav;base64,${wavBase64}`,
+      audioDataUri: fallbackAudioUrl,
     };
   }
 );

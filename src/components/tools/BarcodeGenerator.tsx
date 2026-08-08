@@ -128,7 +128,7 @@ export function BarcodeGenerator() {
             <div ref={barcodeRef} className="p-4 overflow-x-auto max-w-full bg-white">
                 <Barcode 
                     value={value} 
-                    format={format} 
+                    format={format as any} 
                     width={width}
                     height={height}
                     displayValue={displayValue}

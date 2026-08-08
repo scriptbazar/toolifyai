@@ -63,6 +63,30 @@ export function JsonFormatter() {
     setIsValid(null);
   };
 
+  const handleMinify = () => {
+    if (!jsonInput.trim()) return;
+    try {
+      const parsed = JSON.parse(jsonInput);
+      setJsonOutput(JSON.stringify(parsed));
+      setIsValid(true);
+      toast({ title: "JSON Minified!" });
+    } catch (e) {
+      toast({ title: "Invalid JSON", description: "Please check your JSON syntax.", variant: "destructive" });
+    }
+  };
+
+  const handlePrettify4 = () => {
+    if (!jsonInput.trim()) return;
+    try {
+      const parsed = JSON.parse(jsonInput);
+      setJsonOutput(JSON.stringify(parsed, null, 4));
+      setIsValid(true);
+      toast({ title: "JSON Formatted (4 Spaces)!" });
+    } catch (e) {
+      toast({ title: "Invalid JSON", description: "Please check your JSON syntax.", variant: "destructive" });
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
@@ -82,7 +106,7 @@ export function JsonFormatter() {
             value={jsonInput}
             onChange={(e) => setJsonInput(e.target.value)}
             placeholder='{ "key": "value" }'
-            className={cn("min-h-[300px] resize-y font-mono", 
+            className={cn("min-h-[300px] resize-y font-mono text-base p-4 rounded-xl border-2", 
                 isValid === true && 'border-green-500 focus-visible:ring-green-500',
                 isValid === false && 'border-red-500 focus-visible:ring-red-500'
             )}
@@ -98,16 +122,24 @@ export function JsonFormatter() {
             value={jsonOutput}
             readOnly
             placeholder="Formatted JSON will appear here..."
-            className="min-h-[300px] resize-y font-mono bg-muted"
+            className="min-h-[300px] resize-y font-mono text-base p-4 rounded-xl bg-muted/60 border-2"
             />
         </div>
       </div>
-       <div className="flex flex-col sm:flex-row justify-between items-center gap-4 pt-4 border-t">
-        <Button onClick={handleFormat} className="w-full sm:w-auto">
-            <Wand2 className="mr-2 h-4 w-4" />
-            Validate & Format
-        </Button>
-        <Button variant="destructive" onClick={handleClear} className="w-full sm:w-auto">
+       <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t">
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+          <Button onClick={handleFormat} className="rounded-xl font-bold">
+              <Wand2 className="mr-2 h-4 w-4" />
+              Prettify (2 Spaces)
+          </Button>
+          <Button onClick={handlePrettify4} variant="outline" className="rounded-xl font-bold">
+              Prettify (4 Spaces)
+          </Button>
+          <Button onClick={handleMinify} variant="secondary" className="rounded-xl font-bold">
+              Minify JSON
+          </Button>
+        </div>
+        <Button variant="destructive" onClick={handleClear} className="w-full sm:w-auto rounded-xl font-bold">
             <Trash2 className="mr-2 h-4 w-4" />
             Clear All
         </Button>

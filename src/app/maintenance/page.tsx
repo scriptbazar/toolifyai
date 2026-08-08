@@ -5,11 +5,12 @@ import { useEffect, useState } from 'react';
 import { getSettings } from '@/ai/flows/settings-management';
 import { type SecuritySettings } from '@/ai/flows/settings-management.types';
 import { Logo } from '@/components/common/Logo';
-import { Construction } from 'lucide-react';
+import { Construction, Loader2, Wrench } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { CountdownTimer } from '@/components/common/CountdownTimer';
 
 export default function MaintenancePage() {
+  const router = useRouter();
   const [settings, setSettings] = useState<SecuritySettings | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -20,7 +21,7 @@ export default function MaintenancePage() {
         const securitySettings = appSettings.general?.security;
         if (securitySettings) {
            if (securitySettings.maintenanceModeUntil && typeof securitySettings.maintenanceModeUntil === 'string') {
-              securitySettings.maintenanceModeUntil = new Date(securitySettings.maintenanceModeUntil);
+              (securitySettings as any).maintenanceModeUntil = new Date(securitySettings.maintenanceModeUntil);
            }
           setSettings(securitySettings);
         }
@@ -30,28 +31,26 @@ export default function MaintenancePage() {
         setLoading(false);
       }
     }
+
     fetchMaintenanceSettings();
   }, []);
 
-  if (loading) {
-    return (
-      <div className="flex h-screen w-full items-center justify-center bg-background">
-        <p>Loading...</p>
-      </div>
-    );
-  }
-
   const handleTimerEnd = () => {
-    window.location.reload();
+    router.push('/');
   };
 
+  if (loading) {
+     return (
+       <div className="flex flex-col items-center justify-center min-h-[calc(100vh-200px)] p-4">
+           <Loader2 className="h-10 w-10 animate-spin text-primary" />
+       </div>
+     );
+  }
+
   return (
-    <div className="flex h-screen w-full flex-col items-center justify-center bg-background p-4 text-center">
-        <div className="mb-8">
-            <Logo className="h-16 w-16 mx-auto text-primary animate-bounce"/>
-        </div>
-        <Construction className="h-20 w-20 text-primary mb-6 animate-pulse"/>
-        <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-primary mb-4">
+    <div className="flex flex-col items-center justify-center min-h-[calc(100vh-200px)] p-4 text-center">
+        <Wrench className="h-16 w-16 text-primary mb-4 animate-bounce" />
+        <h1 className="text-4xl font-extrabold tracking-tight lg:text-5xl mb-2">
             Under Maintenance
         </h1>
         <p className="max-w-2xl text-lg text-muted-foreground mb-8">
@@ -60,7 +59,7 @@ export default function MaintenancePage() {
 
         {settings?.maintenanceModeUntil && (
            <CountdownTimer
-            expiryDate={settings.maintenanceModeUntil}
+            expiryDate={new Date(settings.maintenanceModeUntil)}
             onTimerEnd={handleTimerEnd}
             className="flex space-x-4 md:space-x-8"
           >

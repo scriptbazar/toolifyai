@@ -27,7 +27,8 @@ import {
     DropdownMenuLabel,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { getToolRequests, updateToolRequestStatus, type ToolRequest } from '@/ai/flows/tool-management';
+import { getToolRequests, updateToolRequestStatus } from '@/ai/flows/tool-management';
+import type { ToolRequest } from '@/ai/flows/tool-management.types';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 

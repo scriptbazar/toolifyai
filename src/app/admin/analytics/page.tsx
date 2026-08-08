@@ -1,10 +1,9 @@
-
+export const dynamic = 'force-dynamic';
 
 import { AdminAnalyticsClient } from './_components/AdminAnalyticsClient';
 import { getAdminActivityLog } from '@/ai/flows/user-activity';
-import { collection, getDocs, getCountFromServer, query, where, Timestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
-import { unstable_noStore as noStore } from 'next/cache';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 
 interface ChartData {
   month: string;
@@ -36,40 +35,31 @@ const calculatePercentageChange = (current: number, previous: number) => {
 };
 
 async function getAnalyticsData() {
-    noStore();
     try {
-        const usersRef = collection(db, 'users');
-        const leadsRef = collection(db, 'leads');
+        const adminDb = getAdminDb();
 
         const thirtyDaysAgo = new Date(new Date().setDate(new Date().getDate() - 30));
         const sixtyDaysAgo = new Date(new Date().setDate(new Date().getDate() - 60));
         const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
 
-        const newUsersQuery = query(usersRef, where('createdAt', '>=', thirtyDaysAgo));
-        const prevNewUsersQuery = query(usersRef, where('createdAt', '>=', sixtyDaysAgo), where('createdAt', '<', thirtyDaysAgo));
-        const activeUsersQuery = query(usersRef, where('lastActive', '>=', fiveMinutesAgo));
-        const prevTotalLeadsQuery = query(leadsRef, where('createdAt', '<', thirtyDaysAgo));
-        
         const [
-            usersCountSnap, 
-            leadsCountSnap, 
+            usersSnap,
+            leadsSnap,
             newUsersSnap,
             prevNewUsersSnap,
             activeUsersSnap,
             prevTotalLeadsSnap,
-            allUsersSnap,
         ] = await Promise.all([
-            getCountFromServer(usersRef),
-            getCountFromServer(leadsRef),
-            getCountFromServer(newUsersQuery),
-            getCountFromServer(prevNewUsersQuery),
-            getCountFromServer(activeUsersQuery),
-            getCountFromServer(prevTotalLeadsQuery),
-            getDocs(usersRef),
+            adminDb.collection('users').count().get(),
+            adminDb.collection('leads').count().get(),
+            adminDb.collection('users').where('createdAt', '>=', thirtyDaysAgo).count().get(),
+            adminDb.collection('users').where('createdAt', '>=', sixtyDaysAgo).where('createdAt', '<', thirtyDaysAgo).count().get(),
+            adminDb.collection('users').where('lastActive', '>=', fiveMinutesAgo).count().get(),
+            adminDb.collection('leads').where('createdAt', '<', thirtyDaysAgo).count().get(),
         ]);
 
-        const totalUsers = usersCountSnap.data().count;
-        const totalLeads = leadsCountSnap.data().count;
+        const totalUsers = usersSnap.data().count;
+        const totalLeads = leadsSnap.data().count;
         const newUsersCount = newUsersSnap.data().count;
         const prevNewUsersCount = prevNewUsersSnap.data().count;
         const activeUsersCount = activeUsersSnap.data().count;
@@ -86,9 +76,20 @@ async function getAnalyticsData() {
             newUsersChange: calculatePercentageChange(newUsersCount, prevNewUsersCount)
         };
 
+        const allUsersSnap = await adminDb.collection('users').get();
+
         const monthlySignups: { [key: string]: number } = {};
+        let freeCount = 0;
+        let proCount = 0;
+        let teamCount = 0;
+
         allUsersSnap.forEach(doc => {
             const user = doc.data();
+            const plan = (user.planId || 'free').toLowerCase();
+            if (plan === 'pro') proCount++;
+            else if (plan === 'team') teamCount++;
+            else freeCount++;
+            
             if (user.createdAt && user.createdAt.seconds) {
                 const date = (user.createdAt as Timestamp).toDate();
                 if (date.getFullYear() === new Date().getFullYear()) {
@@ -108,10 +109,19 @@ async function getAnalyticsData() {
           };
         });
         
-        const pieChartData: PieChartData[] = [
-            { name: 'Signup Users', value: totalUsers },
-            { name: 'Lead Users', value: totalLeads },
-        ];
+        let pieChartData: PieChartData[] = [
+            { name: 'Free Users', value: freeCount },
+            { name: 'Pro Users', value: proCount },
+            { name: 'Team Users', value: teamCount },
+            { name: 'Marketing Leads', value: totalLeads },
+        ].filter(item => item.value > 0);
+
+        if (pieChartData.length === 0) {
+            pieChartData = [
+                { name: 'Registered Users', value: totalUsers || 1 },
+                { name: 'Leads', value: totalLeads || 0 },
+            ];
+        }
         
         return { stats, lineChartData, pieChartData };
 

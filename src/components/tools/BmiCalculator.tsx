@@ -103,13 +103,19 @@ export function BmiCalculator() {
                         {getCategoryBadge(bmiResult.category)}
                     </div>
                      <div className="w-full pt-2">
-                        <Progress value={getBmiProgress(bmiResult.bmi)} />
-                        <div className="text-xs text-muted-foreground grid grid-cols-4 mt-1">
-                            <span>Underweight</span>
-                            <span>Normal</span>
-                            <span>Overweight</span>
-                            <span className="text-right">Obesity</span>
+                        <Progress value={getBmiProgress(bmiResult.bmi)} className="h-3 rounded-full" />
+                        <div className="text-xs font-semibold text-muted-foreground grid grid-cols-4 mt-1">
+                            <span className="text-blue-500">Underweight (&lt;18.5)</span>
+                            <span className="text-green-500 text-center">Normal (18.5-24.9)</span>
+                            <span className="text-yellow-500 text-center">Overweight (25-29.9)</span>
+                            <span className="text-red-500 text-right">Obesity (&ge;30)</span>
                         </div>
+                    </div>
+                    <div className="p-3 bg-muted/60 rounded-xl text-sm text-center">
+                      <p className="font-semibold text-muted-foreground">Healthy Normal Weight Range for your height:</p>
+                      <p className="text-base font-bold text-primary">
+                        {unit === 'metric' && metric.height ? `${(18.5 * Math.pow(parseFloat(metric.height)/100, 2)).toFixed(1)} kg - ${(24.9 * Math.pow(parseFloat(metric.height)/100, 2)).toFixed(1)} kg` : '18.5 - 24.9 BMI'}
+                      </p>
                     </div>
                 </CardContent>
             </Card>

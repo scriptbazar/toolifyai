@@ -1,19 +1,18 @@
-
-import { createRequire } from 'node:module';
-const customRequire = createRequire(import.meta.url);
-
-import CopyWebpackPlugin from 'copy-webpack-plugin';
-import path from 'path';
+import NodePolyfillPlugin from 'node-polyfill-webpack-plugin';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
   },
-  eslint: {
-    ignoreDuringBuilds: true,
+  compress: true,
+  poweredByHeader: false,
+  reactStrictMode: true,
+  httpAgentOptions: {
+    keepAlive: true,
   },
   images: {
+    formats: ['image/avif', 'image/webp'],
     remotePatterns: [
       {
         protocol: 'https',
@@ -33,7 +32,7 @@ const nextConfig = {
         port: '',
         pathname: '/**',
       },
-       {
+      {
         protocol: 'https',
         hostname: 'www.google.com',
         port: '',
@@ -44,40 +43,58 @@ const nextConfig = {
         hostname: 'image.thum.io',
         port: '',
         pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'images.unsplash.com',
+        port: '',
+        pathname: '/**',
       }
     ],
   },
+  transpilePackages: [
+    'genkit',
+    '@genkit-ai/core',
+    '@genkit-ai/google-genai',
+    'zod-to-json-schema',
+  ],
+  serverExternalPackages: [
+    '@opentelemetry/sdk-node',
+    'pdf-lib',
+    'pdfjs-dist',
+    'handlebars',
+    'firebase-admin',
+    '@google-cloud/firestore',
+  ],
+  experimental: {
+    optimizePackageImports: ['lucide-react', 'recharts', 'date-fns', 'clsx'],
+  },
+  turbopack: {
+    resolveAlias: {
+      'node:process': 'process/browser',
+      'zod/v3': 'zod',
+    },
+  },
   webpack: (config, { isServer }) => {
     config.experiments = { ...config.experiments, topLevelAwait: true };
-    
-    config.externals.push('handlebars');
+
+    if (!isServer) {
+        config.externals = config.externals || [];
+        config.externals.push('canvas');
+    }
+    config.externals = config.externals || [];
+    config.externals.push('pdfjs-dist/build/pdf.worker.min.mjs');
 
     if (!config.resolve) {
       config.resolve = {};
     }
-    if (!config.resolve.alias) {
-      config.resolve.alias = {};
-    }
-    config.resolve.alias['node:process'] = 'process/browser';
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      'node:process': 'process/browser',
+      'zod/v3': 'zod',
+    };
 
-    config.externals.push('canvas');
-
-    if (isServer) {
-        config.plugins.push(
-            new CopyWebpackPlugin({
-                patterns: [
-                    {
-                        from: path.join(path.dirname(customRequire.resolve('pdfjs-dist/package.json')), 'cmaps'),
-                        to: path.join(process.cwd(), 'public', 'cmaps'),
-                    },
-                     {
-                        from: path.join(path.dirname(customRequire.resolve('pdfjs-dist/package.json')), 'build', 'pdf.worker.min.mjs'),
-                        to: path.join(process.cwd(), 'public'),
-                    }
-                ],
-            })
-        );
-    }
+    config.plugins.push(new NodePolyfillPlugin());
     
     return config;
   },

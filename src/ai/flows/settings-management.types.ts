@@ -147,9 +147,40 @@ export const RazorpaySettingsSchema = z.object({
 });
 export type RazorpaySettings = z.infer<typeof RazorpaySettingsSchema>;
 
+export const CashfreeSettingsSchema = z.object({
+  isEnabled: z.boolean().default(false),
+  name: z.string().default('Cashfree'),
+  appId: z.string().optional(),
+  secretKey: z.string().optional(),
+  mode: z.enum(['sandbox', 'production']).default('sandbox'),
+});
+export type CashfreeSettings = z.infer<typeof CashfreeSettingsSchema>;
+
+export const PayuSettingsSchema = z.object({
+  isEnabled: z.boolean().default(false),
+  name: z.string().default('PayU'),
+  merchantKey: z.string().optional(),
+  merchantSalt: z.string().optional(),
+  mode: z.enum(['test', 'live']).default('test'),
+});
+export type PayuSettings = z.infer<typeof PayuSettingsSchema>;
+
+export const PhonepeSettingsSchema = z.object({
+  isEnabled: z.boolean().default(false),
+  name: z.string().default('PhonePe'),
+  merchantId: z.string().optional(),
+  saltKey: z.string().optional(),
+  saltIndex: z.string().default('1'),
+  mode: z.enum(['uat', 'production']).default('uat'),
+});
+export type PhonepeSettings = z.infer<typeof PhonepeSettingsSchema>;
+
 export const PaymentSettingsSchema = z.object({
   paypal: PaypalSettingsSchema.optional(),
   razorpay: RazorpaySettingsSchema.optional(),
+  cashfree: CashfreeSettingsSchema.optional(),
+  payu: PayuSettingsSchema.optional(),
+  phonepe: PhonepeSettingsSchema.optional(),
 });
 export type PaymentSettings = z.infer<typeof PaymentSettingsSchema>;
 
@@ -262,6 +293,21 @@ export const PlaceholderImagesSchema = z.object({
 export type PlaceholderImages = z.infer<typeof PlaceholderImagesSchema>;
 
 
+export const EmailServerSettingsSchema = z.object({
+  driver: z.string().default('smtp'),
+  host: z.string().default(''),
+  port: z.union([z.string(), z.number()]).default(587),
+  username: z.string().default(''),
+  password: z.string().default(''),
+  encryption: z.enum(['ssl', 'tls', 'none']).default('tls'),
+  fromName: z.string().default('ToolifyAI'),
+  fromEmail: z.string().default('no-reply@toolifyai.com'),
+  mailgunApiKey: z.string().optional(),
+  mailgunDomain: z.string().optional(),
+  resendApiKey: z.string().optional(),
+});
+export type EmailServerSettings = z.infer<typeof EmailServerSettingsSchema>;
+
 export const AppSettingsSchema = z.object({
   advertisement: AdvertisementSettingsSchema.optional(),
   referral: ReferralSettingsSchema.optional(),
@@ -273,6 +319,7 @@ export const AppSettingsSchema = z.object({
   homepage: HomepageSettingsSchema.optional(),
   faqs: FaqSettingsSchema.optional(),
   sidebar: SidebarSettingsSchema.optional(),
+  emailServer: EmailServerSettingsSchema.optional(),
   placeholderImages: PlaceholderImagesSchema.optional(),
 });
 export type AppSettings = z.infer<typeof AppSettingsSchema>;

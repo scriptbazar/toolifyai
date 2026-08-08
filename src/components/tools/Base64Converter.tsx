@@ -19,11 +19,16 @@ export function Base64Converter() {
       return;
     }
     try {
-      // Handles UTF-8 characters correctly
-      const encoded = btoa(unescape(encodeURIComponent(inputText)));
-      setOutputText(encoded);
+      const bytes = new TextEncoder().encode(inputText);
+      const binString = Array.from(bytes, (byte) => String.fromCharCode(byte)).join('');
+      setOutputText(btoa(binString));
     } catch (e) {
-      toast({ title: "Encoding Error", description: "Could not encode the input.", variant: "destructive" });
+      try {
+        const encoded = btoa(unescape(encodeURIComponent(inputText)));
+        setOutputText(encoded);
+      } catch (err) {
+        toast({ title: "Encoding Error", description: "Could not encode the input.", variant: "destructive" });
+      }
     }
   };
 
@@ -33,11 +38,16 @@ export function Base64Converter() {
       return;
     }
     try {
-       // Handles UTF-8 characters correctly
-      const decoded = decodeURIComponent(escape(atob(inputText)));
-      setOutputText(decoded);
+      const binString = atob(inputText.trim());
+      const bytes = Uint8Array.from(binString, (m) => m.charCodeAt(0));
+      setOutputText(new TextDecoder().decode(bytes));
     } catch (e) {
-      toast({ title: "Decoding Error", description: "The input is not a valid Base64 string.", variant: "destructive" });
+      try {
+        const decoded = decodeURIComponent(escape(atob(inputText.trim())));
+        setOutputText(decoded);
+      } catch (err) {
+        toast({ title: "Decoding Error", description: "The input is not a valid Base64 string.", variant: "destructive" });
+      }
     }
   };
   

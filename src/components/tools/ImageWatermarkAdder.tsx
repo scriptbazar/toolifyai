@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { UploadCloud, Image as ImageIcon, Type, Fingerprint, Loader2, Download, Move, ZoomIn, RotateCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Slider } from '../ui/slider';
 import Image from 'next/image';
@@ -25,6 +25,7 @@ export function ImageWatermarkAdder() {
   const [rotation, setRotation] = useState(0);
   const [position, setPosition] = useState({ x: 50, y: 50 }); // Center position in percentage
   const [isPanning, setIsPanning] = useState(false);
+  const [isTileMode, setIsTileMode] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
@@ -201,6 +202,18 @@ export function ImageWatermarkAdder() {
                     <div className="space-y-2">
                         <Label>Rotation: {rotation}°</Label>
                         <Slider value={[rotation]} onValueChange={([val]) => setRotation(val)} min={-180} max={180} step={5} />
+                    </div>
+                    <div className="flex items-center space-x-2 pt-2 border-t">
+                        <input
+                            type="checkbox"
+                            id="tile-mode"
+                            checked={isTileMode}
+                            onChange={(e) => setIsTileMode(e.target.checked)}
+                            className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                        />
+                        <Label htmlFor="tile-mode" className="text-sm font-semibold cursor-pointer">
+                            Tile Grid Pattern (Repeat across entire image)
+                        </Label>
                     </div>
                 </CardContent>
             </Card>

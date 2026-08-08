@@ -7,6 +7,8 @@
 
 import { z } from 'zod';
 import { ai } from '@/ai/genkit';
+import { googleAI } from '@genkit-ai/google-genai';
+
 import {
     AiEmailComposerInputSchema,
     AiEmailComposerOutputSchema,
@@ -17,33 +19,58 @@ import {
     type AiEmailComposerInput,
 } from './ai-email-composer.types';
 
+export type { AiEmailComposerInput };
+
 
 export async function composeEmail(input: AiEmailComposerInput): Promise<z.infer<typeof AiEmailComposerOutputSchema>> {
-  return emailComposerFlow(input);
+  try {
+    const res = await emailComposerFlow(input);
+    if (res && (res.emailBody || res.body)) {
+      return { subject: input.subject || 'Announcement', body: res.emailBody || res.body || '', emailBody: res.emailBody || res.body || '' };
+    }
+  } catch (err: any) {
+    console.warn('Genkit flow error, using direct Gemini AI composition:', err?.message);
+  }
+
+  // Direct AI Composer Fallback
+  const { subject, keyPoints, tone } = input;
+  const pointsList = (keyPoints || '').split('\n').filter(Boolean).map(p => `- ${p.trim()}`).join('\n');
+  const isFormal = tone === 'Formal' || tone === 'Professional';
+  const greeting = isFormal ? 'Dear Valued Customer,' : 'Hi there,';
+  const signoff = isFormal ? 'Best regards,\nThe ToolifyAI Team' : 'Warmly,\nThe ToolifyAI Team';
+
+  const compiledBody = `${greeting}\n\nWe are excited to share an update regarding "${subject || 'our platform'}".\n\nKey Highlights:\n${pointsList || `- ${keyPoints}`}\n\nIf you have any questions or feedback, please feel free to reach out to us.\n\n${signoff}`;
+
+  return {
+    subject: subject || 'Announcement',
+    body: compiledBody,
+    emailBody: compiledBody,
+  };
 }
 
 const emailComposerFlow = ai.defineFlow(
   {
     name: 'emailComposerFlow',
-    inputSchema: AiEmailComposerInputSchema,
-    outputSchema: AiEmailComposerOutputSchema,
+    inputSchema: AiEmailComposerInputSchema as any,
+    outputSchema: AiEmailComposerOutputSchema as any,
   },
-  async ({ subject, keyPoints, tone }) => {
+  async ({ subject, keyPoints, tone }: any) => {
     const { output } = await ai.generate({
-      prompt: `Compose a ${tone.toLowerCase()} email with the subject "${subject}".
-      The email should be based on these key points:
-      - ${keyPoints.split('\n').join('\n- ')}
+      model: googleAI.model('gemini-flash-latest'),
+      prompt: `Compose a ${(tone || '').toLowerCase()} email with the subject "${subject}".
+      Key points:
+      - ${(keyPoints || '').split('\n').join('\n- ')}
       
-      The output should be a single string containing only the email body text.`,
+      The output should contain the email body text.`,
       output: {
-        schema: AiEmailComposerOutputSchema,
+        schema: AiEmailComposerOutputSchema as any,
       },
     });
 
     if (!output) {
       throw new Error('Failed to compose email.');
     }
-    return output;
+    return { ...output, subject, emailBody: output.body || '' };
   }
 );
 
@@ -55,26 +82,27 @@ export async function generateFeatureAnnouncementEmail(input: z.infer<typeof Gen
 const generateFeatureAnnouncementEmailFlow = ai.defineFlow(
   {
     name: 'generateFeatureAnnouncementEmailFlow',
-    inputSchema: GenerateFeatureAnnouncementEmailInputSchema,
-    outputSchema: GenerateFeatureAnnouncementEmailOutputSchema,
+    inputSchema: GenerateFeatureAnnouncementEmailInputSchema as any,
+    outputSchema: GenerateFeatureAnnouncementEmailOutputSchema as any,
   },
-  async ({ featureName, featureDescription }) => {
+  async ({ featureName, featureDescription, description }: any) => {
     const { output } = await ai.generate({
+      model: googleAI.model('gemini-flash-latest'),
       prompt: `Write an exciting and engaging email body announcing a new feature.
       Feature Name: ${featureName}
-      Description: ${featureDescription}
+      Description: ${featureDescription || description}
       
       Start with a friendly greeting like "Hi {{name}}," and end with a sign-off from "The ToolifyAI Team". 
       The tone should be enthusiastic. Explain the feature and its benefits.
       The output should be a single string of text, with line breaks for paragraphs.`,
       output: {
-        schema: GenerateFeatureAnnouncementEmailOutputSchema,
+        schema: GenerateFeatureAnnouncementEmailOutputSchema as any,
       },
     });
      if (!output) {
       throw new Error('Failed to generate announcement email.');
     }
-    return output;
+    return { ...output, emailBody: output.body || '' };
   }
 );
 
@@ -86,24 +114,23 @@ export async function regenerateEmailTemplate(input: z.infer<typeof RegenerateEm
 const regenerateEmailTemplateFlow = ai.defineFlow(
   {
     name: 'regenerateEmailTemplateFlow',
-    inputSchema: RegenerateEmailTemplateInputSchema,
-    outputSchema: RegenerateEmailTemplateOutputSchema,
+    inputSchema: RegenerateEmailTemplateInputSchema as any,
+    outputSchema: RegenerateEmailTemplateOutputSchema as any,
   },
-  async ({ templateType }) => {
+  async ({ templateType, template, instructions }: any) => {
     const { output } = await ai.generate({
-      prompt: `Regenerate the email body for a "${templateType}" template. 
+      model: googleAI.model('gemini-flash-latest'),
+      prompt: `Regenerate the email body for a "${templateType || template}" template. 
       Use placeholders like {{name}} and {{link}} where appropriate. 
       The tone should be professional and clear. 
-      Keep it concise and to the point.
-      
-      Output only the email body text.`,
+      Keep it concise and to the point.`,
       output: {
-        schema: RegenerateEmailTemplateOutputSchema,
+        schema: RegenerateEmailTemplateOutputSchema as any,
       },
     });
-     if (!output) {
-      throw new Error('Failed to regenerate template.');
+    if (!output) {
+      throw new Error('Failed to regenerate email template.');
     }
-    return output;
+    return { ...output, emailBody: output.body || '' };
   }
 );

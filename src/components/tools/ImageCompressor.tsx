@@ -27,6 +27,9 @@ export function ImageCompressor() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file && file.type.startsWith('image/')) {
+      if (imagePreview) {
+        URL.revokeObjectURL(imagePreview);
+      }
       setImageFile(file);
       setOriginalSize(file.size);
       setCompressedSize(0);
@@ -57,7 +60,7 @@ export function ImageCompressor() {
         } else { // Lossless (PNG)
             const canvas = document.createElement('canvas');
             const ctx = canvas.getContext('2d');
-            const img = new Image();
+            const img = new window.Image();
             img.src = URL.createObjectURL(imageFile);
             await new Promise(resolve => { img.onload = resolve; });
 
@@ -142,9 +145,17 @@ export function ImageCompressor() {
         )}
         
         {originalSize > 0 && (
-            <div className="grid grid-cols-2 gap-4 text-center">
-                <div className="p-2 border rounded-md"><p className="text-sm text-muted-foreground">Original Size</p><p className="font-bold">{formatBytes(originalSize)}</p></div>
-                <div className="p-2 border rounded-md"><p className="text-sm text-muted-foreground">Compressed Size</p><p className="font-bold">{isLoading ? <Loader2 className="h-4 w-4 animate-spin inline-block"/> : (compressedSize > 0 ? formatBytes(compressedSize) : '...')}</p></div>
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-4 text-center">
+                  <div className="p-3 border-2 rounded-xl bg-card shadow-sm"><p className="text-xs font-semibold text-muted-foreground uppercase">Original Size</p><p className="font-black text-lg text-foreground">{formatBytes(originalSize)}</p></div>
+                  <div className="p-3 border-2 rounded-xl bg-card shadow-sm"><p className="text-xs font-semibold text-muted-foreground uppercase">Compressed Size</p><p className="font-black text-lg text-primary">{isLoading ? <Loader2 className="h-5 w-5 animate-spin inline-block text-primary"/> : (compressedSize > 0 ? formatBytes(compressedSize) : '...')}</p></div>
+              </div>
+              {compressedSize > 0 && originalSize > compressedSize && (
+                <div className="p-3 border-2 border-emerald-500/30 bg-emerald-500/10 rounded-xl text-center flex items-center justify-between px-4">
+                  <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">File Reduction Efficiency</span>
+                  <span className="bg-emerald-500 text-white font-black text-xs px-2.5 py-1 rounded-lg">Saved {Math.round(((originalSize - compressedSize) / originalSize) * 100)}%! 🎉</span>
+                </div>
+              )}
             </div>
         )}
 

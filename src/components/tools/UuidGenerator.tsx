@@ -42,11 +42,31 @@ export function UuidGenerator() {
             id="uuid-count"
             type="number"
             value={count}
-            onChange={(e) => setCount(Math.max(1, parseInt(e.target.value, 10)) || 1)}
+            onChange={(e) => setCount(Math.min(100, Math.max(1, parseInt(e.target.value, 10) || 1)))}
             min="1"
+            max="100"
+            className="text-base p-3 rounded-xl border-2 mb-2"
           />
+          <div className="flex flex-wrap gap-1.5">
+            {[1, 5, 10, 25, 50].map((num) => (
+              <Button
+                key={num}
+                type="button"
+                variant={count === num ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => {
+                  setCount(num);
+                  const uuids = Array.from({ length: num }, () => uuidv4()).join('\n');
+                  setGeneratedUuids(uuids);
+                }}
+                className="rounded-lg text-xs font-bold px-2.5 py-1 h-7"
+              >
+                {num} {num === 1 ? 'UUID' : 'UUIDs'}
+              </Button>
+            ))}
+          </div>
         </div>
-        <Button onClick={handleGenerate} className="w-full">
+        <Button onClick={handleGenerate} size="lg" className="w-full rounded-xl font-bold shadow-md">
             <RefreshCw className="mr-2 h-4 w-4" />
             Generate UUIDs
         </Button>
@@ -57,13 +77,13 @@ export function UuidGenerator() {
           id="output-uuids"
           value={generatedUuids}
           readOnly
-          className="min-h-[250px] bg-muted font-mono"
+          className="min-h-[250px] bg-muted/60 font-mono text-base p-4 rounded-xl border-2"
         />
       </div>
        <div className="flex items-center justify-end pt-4 border-t">
-        <Button variant="outline" size="sm" onClick={handleCopy} disabled={!generatedUuids}>
+        <Button onClick={handleCopy} disabled={!generatedUuids} size="lg" className="rounded-xl font-bold shadow-md">
             <Copy className="mr-2 h-4 w-4" />
-            Copy
+            Copy All UUIDs
         </Button>
       </div>
     </div>

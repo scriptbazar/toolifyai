@@ -1,4 +1,3 @@
-
 /**
  * @fileOverview Initializes and exports the Firebase Admin SDK instances.
  * This file handles server-side Firebase connections.
@@ -8,16 +7,44 @@ import { getFirestore, Firestore } from 'firebase-admin/firestore';
 import { getAuth, Auth } from 'firebase-admin/auth';
 import { getStorage } from 'firebase-admin/storage';
 import { AppSettingsSchema, type AppSettings } from '@/ai/flows/settings-management.types';
-import serviceAccount from '@/firebase-service-account-key.json';
+import fs from 'fs';
+import path from 'path';
 
-// This is a robust way to ensure Firebase Admin is initialized only once.
+// Helper to get service account credentials from env or local file
+function getServiceAccount(): ServiceAccount {
+  const envKey = process.env.FIREBASE_SERVICE_ACCOUNT;
+  if (envKey) {
+    try {
+      return JSON.parse(envKey) as ServiceAccount;
+    } catch (e) {
+      console.error("Firebase Admin: Failed to parse FIREBASE_SERVICE_ACCOUNT env variable:", e);
+    }
+  }
+  
+  // Read local firebase-service-account-key.json from process.cwd()
+  try {
+    const keyPath = path.join(process.cwd(), 'firebase-service-account-key.json');
+    if (fs.existsSync(keyPath)) {
+      const content = fs.readFileSync(keyPath, 'utf8');
+      return JSON.parse(content) as ServiceAccount;
+    }
+  } catch (e) {
+    console.error("Firebase Admin: Error reading local service account key file:", e);
+  }
+  
+  return {} as ServiceAccount;
+}
+
 function getAdminApp(): App {
   if (getApps().length > 0) {
     return getApps()[0]!;
   }
+  
+  const serviceAccount = getServiceAccount();
+  
   return initializeApp({
-    credential: cert(serviceAccount as ServiceAccount),
-    storageBucket: `${serviceAccount.project_id}.appspot.com`,
+    credential: cert(serviceAccount),
+    storageBucket: `${serviceAccount.projectId || 'toolifyai-7sfvi'}.appspot.com`,
   });
 }
 
@@ -45,14 +72,11 @@ export async function getSettingsData(): Promise<AppSettings> {
     if (docSnap.exists) {
         const parsedData = AppSettingsSchema.safeParse(docSnap.data());
         if (parsedData.success) {
-            // Convert date string to Date object if it exists
             if (parsedData.data.general?.security?.maintenanceModeUntil) {
                 parsedData.data.general.security.maintenanceModeUntil = new Date(parsedData.data.general.security.maintenanceModeUntil) as any;
             }
             return parsedData.data;
         } else {
-            console.warn("Firestore settings data is invalid, returning partial valid data.", parsedData.error.flatten());
-            // Return what is valid, merged with an empty schema to ensure all keys are present.
             return { ...AppSettingsSchema.parse({}), ...docSnap.data() };
         }
     } else {

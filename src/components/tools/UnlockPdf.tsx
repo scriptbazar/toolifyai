@@ -46,7 +46,7 @@ export function UnlockPdf() {
 
       try {
         // First, try to load with the password. This will work for encrypted PDFs with the correct password.
-        pdfDoc = await PDFDocument.load(existingPdfBytes, { password });
+        pdfDoc = await PDFDocument.load(existingPdfBytes, { password } as any);
       } catch (error: any) {
         // If it fails, it could be a wrong password or an unencrypted PDF.
         // Let's try loading without a password.

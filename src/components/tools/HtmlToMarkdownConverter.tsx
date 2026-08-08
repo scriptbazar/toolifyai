@@ -35,7 +35,7 @@ export function HtmlToMarkdownConverter() {
       .replace(/<i[^>]*>(.*?)<\/i>/gi, '*$1*')
       .replace(/<em[^>]*>(.*?)<\/em>/gi, '*$1*')
       .replace(/<ul[^>]*>([\s\S]*?)<\/ul>/gi, (match, p1) => p1.replace(/<li[^>]*>(.*?)<\/li>/gi, '- $1\n'))
-      .replace(/<ol[^>]*>([\s\S]*?)<\/ol>/gi, (match, p1) => p1.replace(/<li[^>]*>(.*?)<\/li>/gi, (liMatch, liContent, offset) => `${(offset / liMatch.length) + 1}. ${liContent}\n`))
+      .replace(/<ol[^>]*>([\s\S]*?)<\/ol>/gi, (match, p1) => p1.replace(/<li[^>]*>(.*?)<\/li>/gi, (liMatch: any, liContent: any, offset: any) => `${(offset / liMatch.length) + 1}. ${liContent}\n`))
       .replace(/<a[^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/gi, '[$2]($1)')
       .replace(/<br\s*\/?>/gi, '  \n')
       .replace(/<hr\s*\/?>/gi, '---\n')

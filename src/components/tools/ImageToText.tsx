@@ -72,10 +72,11 @@ export function ImageToText() {
       reader.onloadend = async () => {
         const base64Image = reader.result as string;
         const result = await analyzeImage({ imageDataUri: base64Image });
-        if (result.fullTextAnnotation) {
-          setFullText(result.fullTextAnnotation.text);
-          setBlocks(result.fullTextAnnotation.pages?.[0]?.blocks || []);
-          setDetectedLanguage(result.fullTextAnnotation.pages?.[0]?.property?.detectedLanguages?.[0]?.languageCode || 'N/A');
+        const annotation = result.fullTextAnnotation as any;
+        if (annotation) {
+          setFullText(annotation.text);
+          setBlocks(annotation.pages?.[0]?.blocks || []);
+          setDetectedLanguage(annotation.pages?.[0]?.property?.detectedLanguages?.[0]?.languageCode || 'N/A');
         } else {
           toast({ title: 'No Text Detected', description: 'The AI could not find any text in this image.', variant: 'default'});
         }
@@ -173,10 +174,10 @@ export function ImageToText() {
                                     <Table>
                                         <TableHeader className="sticky top-0 bg-background"><TableRow><TableHead>Type</TableHead><TableHead>Text</TableHead></TableRow></TableHeader>
                                         <TableBody>
-                                            {blocks.flatMap(block => 
-                                                block.paragraphs?.flatMap(para => 
-                                                    para.words?.flatMap(word => 
-                                                        word.symbols?.map(symbol => ({
+                                            {blocks.flatMap((block: any) => 
+                                                block.paragraphs?.flatMap((para: any) => 
+                                                    para.words?.flatMap((word: any) => 
+                                                        word.symbols?.map((symbol: any) => ({
                                                             type: 'Symbol',
                                                             text: symbol.text,
                                                             boundingBox: symbol.boundingBox,

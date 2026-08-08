@@ -156,7 +156,7 @@ export function AdminToolTable({ allTools, filteredTools, setFilteredTools, onTo
             <Button
             variant="outline"
             size="sm"
-            onClick={() => setCurrentPage(p => Math.max(p - 1, 1))}
+            onClick={() => setCurrentPage(Math.max(currentPage - 1, 1))}
             disabled={currentPage === 1}
             >
             <ArrowLeft className="mr-2 h-4 w-4" /> Previous
@@ -167,7 +167,7 @@ export function AdminToolTable({ allTools, filteredTools, setFilteredTools, onTo
             <Button
             variant="outline"
             size="sm"
-            onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))}
+            onClick={() => setCurrentPage(Math.min(currentPage + 1, totalPages))}
             disabled={currentPage === totalPages}
             >
             Next <ArrowRight className="ml-2 h-4 w-4" />

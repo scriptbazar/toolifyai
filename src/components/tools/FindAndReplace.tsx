@@ -16,6 +16,7 @@ export function FindAndReplace() {
   const [replaceText, setReplaceText] = useState('');
   const [outputText, setOutputText] = useState('');
   const [isCaseSensitive, setIsCaseSensitive] = useState(false);
+  const [isRegexMode, setIsRegexMode] = useState(false);
   const { toast } = useToast();
 
   const handleReplace = () => {
@@ -29,12 +30,15 @@ export function FindAndReplace() {
     }
     try {
         const flags = isCaseSensitive ? 'g' : 'gi';
-        const regex = new RegExp(findText, flags);
+        const searchPattern = isRegexMode 
+          ? findText 
+          : findText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(searchPattern, flags);
         const newText = inputText.replace(regex, replaceText);
         setOutputText(newText);
-        toast({ title: 'Text Replaced!' });
+        toast({ title: 'Text Replaced Successfully!' });
     } catch (error) {
-        toast({ title: 'Invalid Find Text', description: 'The text in the "Find" field is not a valid regular expression.', variant: 'destructive' });
+        toast({ title: 'Invalid Regular Expression', description: 'Please check your regex pattern for syntax errors.', variant: 'destructive' });
     }
   };
 

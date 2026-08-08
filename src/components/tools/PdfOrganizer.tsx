@@ -6,13 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { UploadCloud, Download, Loader2, Shuffle, Trash2, GripVertical, RotateCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, degrees } from 'pdf-lib';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 import Image from 'next/image';
 import * as pdfjsLib from 'pdfjs-dist';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
+pdfjsLib.GlobalWorkerOptions.workerSrc = '//unpkg.com/pdfjs-dist@' + pdfjsLib.version + '/build/pdf.worker.min.mjs';
 
 interface PagePreview {
     id: string;
@@ -115,8 +115,8 @@ export function PdfOrganizer() {
             const originalPdf = await PDFDocument.load(fileBytes, { ignoreEncryption: true });
             
             const [copiedPage] = await newPdf.copyPages(originalPdf, [preview.originalPageIndex]);
-            copiedPage.setRotation(copiedPage.getRotation()); // Ensure original rotation is respected
-            copiedPage.rotate(copiedPage.getRotation().angle + preview.rotation); // Apply new rotation
+            const currentAngle = copiedPage.getRotation().angle;
+            copiedPage.setRotation(degrees(currentAngle + preview.rotation));
             newPdf.addPage(copiedPage);
         }
         
@@ -198,7 +198,7 @@ export function PdfOrganizer() {
                                  <div className="w-full aspect-[2/3] bg-white flex items-center justify-center text-5xl font-bold text-muted-foreground shadow-md relative">
                                     <Image 
                                       src={page.dataUrl} 
-                                      alt={`Page ${page.originalIndex + 1}`} 
+                                      alt={`Page ${page.originalPageIndex + 1}`} 
                                       layout="fill" 
                                       objectFit="contain" 
                                       style={{ transform: `rotate(${page.rotation}deg)` }}

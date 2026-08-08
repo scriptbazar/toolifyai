@@ -15,7 +15,7 @@ import { getSettings } from '@/ai/flows/settings-management';
 type HashingAlgorithm = 'MD5' | 'SHA1' | 'SHA256' | 'SHA512' | 'SHA3' | 'RIPEMD160' | 'HmacMD5' | 'HmacSHA1' | 'HmacSHA256' | 'HmacSHA512';
 
 type CryptoJsLibrary = {
-    [key in HashingAlgorithm]?: (message: string, key?: string) => CryptoJS.lib.WordArray;
+    [key in HashingAlgorithm]?: (message: string, key?: any) => any;
 };
 
 export function UniversalHashGenerator() {

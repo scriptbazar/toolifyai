@@ -9,9 +9,19 @@ import { Loader2 } from 'lucide-react';
  * High-Performance Minimal Loading Component
  */
 const LoadingComponent = () => (
-  <div className="flex flex-col justify-center items-center min-h-[300px] space-y-4">
-    <Loader2 className="h-10 w-10 animate-spin text-primary" />
-    <p className="text-muted-foreground animate-pulse font-medium">Loading Tool...</p>
+  <div className="w-full max-w-4xl mx-auto space-y-6 p-6 rounded-2xl border bg-card/60 shadow-sm animate-pulse">
+    <div className="flex items-center space-x-4">
+      <div className="h-12 w-12 rounded-xl bg-primary/10" />
+      <div className="space-y-2 flex-1">
+        <div className="h-5 w-48 bg-muted rounded-md" />
+        <div className="h-4 w-72 bg-muted/60 rounded-md" />
+      </div>
+    </div>
+    <div className="h-32 w-full bg-muted/40 rounded-xl" />
+    <div className="flex gap-3">
+      <div className="h-10 w-32 bg-primary/20 rounded-xl" />
+      <div className="h-10 w-24 bg-muted rounded-xl" />
+    </div>
   </div>
 );
 
@@ -19,7 +29,8 @@ const LoadingComponent = () => (
  * Centralized High-Performance Tool Map
  * Standardized dynamic imports with SSR disabled for maximum client-side speed.
  */
-export const slugToComponentMap: Record<string, FC<any>> = {
+export const slugToComponentMap: Record<string, React.ComponentType<any>> = {
+  'ai-image-generator': dynamic(() => import('@/components/tools/AiImageGenerator').then(mod => mod.AiImageGenerator), { loading: LoadingComponent, ssr: false }),
   'advance-text-cleaner': dynamic(() => import('@/components/tools/AdvanceTextCleaner').then(mod => mod.AdvanceTextCleaner), { loading: LoadingComponent, ssr: false }),
   'admob-revenue-calculator': dynamic(() => import('@/components/tools/AdMobRevenueCalculator').then(mod => mod.AdMobRevenueCalculator), { loading: LoadingComponent, ssr: false }),
   'age-calculator': dynamic(() => import('@/components/tools/AgeCalculator').then(mod => mod.AgeCalculator), { loading: LoadingComponent, ssr: false }),
@@ -29,6 +40,7 @@ export const slugToComponentMap: Record<string, FC<any>> = {
   'barcode-generator': dynamic(() => import('@/components/tools/BarcodeGenerator').then(mod => mod.BarcodeGenerator), { loading: LoadingComponent, ssr: false }),
   'barcode-scanner': dynamic(() => import('@/components/tools/BarcodeScanner').then(mod => mod.BarcodeScanner), { loading: LoadingComponent, ssr: false }),
   'base64-encoder-and-decoder': dynamic(() => import('@/components/tools/Base64Converter').then(mod => mod.Base64Converter), { loading: LoadingComponent, ssr: false }),
+  'base64-converter': dynamic(() => import('@/components/tools/Base64Converter').then(mod => mod.Base64Converter), { loading: LoadingComponent, ssr: false }),
   'binary-to-text': dynamic(() => import('@/components/tools/BinaryToText').then(mod => mod.BinaryToText), { loading: LoadingComponent, ssr: false }),
   'bmi-calculator': dynamic(() => import('@/components/tools/BmiCalculator').then(mod => mod.BmiCalculator), { loading: LoadingComponent, ssr: false }),
   'case-converter': dynamic(() => import('@/components/tools/CaseConverter').then(mod => mod.CaseConverter), { loading: LoadingComponent, ssr: false }),
@@ -107,6 +119,7 @@ export const slugToComponentMap: Record<string, FC<any>> = {
   'redirect-checker': dynamic(() => import('@/components/tools/RedirectChecker').then(mod => mod.RedirectChecker), { loading: LoadingComponent, ssr: false }),
   'reverse-text': dynamic(() => import('@/components/tools/ReverseText').then(mod => mod.ReverseText), { loading: LoadingComponent, ssr: false }),
   'robots-txt-generator': dynamic(() => import('@/components/tools/RobotsTxtGenerator').then(mod => mod.RobotsTxtGenerator), { loading: LoadingComponent, ssr: false }),
+  'robots.txt-generator': dynamic(() => import('@/components/tools/RobotsTxtGenerator').then(mod => mod.RobotsTxtGenerator), { loading: LoadingComponent, ssr: false }),
   'rotate-image': dynamic(() => import('@/components/tools/RotateImage').then(mod => mod.RotateImage), { loading: LoadingComponent, ssr: false }),
   'rotate-pdf': dynamic(() => import('@/components/tools/RotatePdf').then(mod => mod.RotatePdf), { loading: LoadingComponent, ssr: false }),
   'schema-generator': dynamic(() => import('@/components/tools/SchemaGenerator').then(mod => mod.SchemaGenerator), { loading: LoadingComponent, ssr: false }),
@@ -134,8 +147,9 @@ export const slugToComponentMap: Record<string, FC<any>> = {
   'word-counter': dynamic(() => import('@/components/tools/WordCounter').then(mod => mod.WordCounter), { loading: LoadingComponent, ssr: false }),
   'word-to-pdf': dynamic(() => import('@/components/tools/WordToPdf').then(mod => mod.WordToPdf), { loading: LoadingComponent, ssr: false }),
   'xml-sitemap-generator': dynamic(() => import('@/components/tools/XmlSitemapGenerator').then(mod => mod.XmlSitemapGenerator), { loading: LoadingComponent, ssr: false }),
-  'youtube-banner-downloader': dynamic(() => import('@/components/tools/YouTubeChannelBannerDownloader').then(mod => mod.YouTubeChannelBannerDownloader), { loading: LoadingComponent, ssr: false }),
+  'youtube-channel-banner-downloader': dynamic(() => import('@/components/tools/YouTubeChannelBannerDownloader').then(mod => mod.YouTubeChannelBannerDownloader), { loading: LoadingComponent, ssr: false }),
   'youtube-logo-downloader': dynamic(() => import('@/components/tools/YouTubeChannelLogoDownloader').then(mod => mod.YouTubeChannelLogoDownloader), { loading: LoadingComponent, ssr: false }),
+  'youtube-channel-logo-downloader': dynamic(() => import('@/components/tools/YouTubeChannelLogoDownloader').then(mod => mod.YouTubeChannelLogoDownloader), { loading: LoadingComponent, ssr: false }),
   'youtube-region-restriction-checker': dynamic(() => import('@/components/tools/YouTubeRegionRestrictionChecker').then(mod => mod.YouTubeRegionRestrictionChecker), { loading: LoadingComponent, ssr: false }),
   'youtube-video-description-extractor': dynamic(() => import('@/components/tools/YouTubeVideoDescriptionExtractor').then(mod => mod.YouTubeVideoDescriptionExtractor), { loading: LoadingComponent, ssr: false }),
   'youtube-video-thumbnail-downloader': dynamic(() => import('@/components/tools/YouTubeVideoThumbnailDownloader').then(mod => mod.YouTubeVideoThumbnailDownloader), { loading: LoadingComponent, ssr: false }),
@@ -148,8 +162,10 @@ export const slugToComponentMap: Record<string, FC<any>> = {
   'tds-calculator': dynamic(() => import('@/components/tools/TDSCalculator').then(mod => mod.TDSCalculator), { loading: LoadingComponent, ssr: false }),
   'image-aspect-ratio-calculator': dynamic(() => import('@/components/tools/ImageAspectRatioCalculator').then(mod => mod.ImageAspectRatioCalculator), { loading: LoadingComponent, ssr: false }),
   'spelling-checker': dynamic(() => import('@/components/tools/SpellingChecker').then(mod => mod.SpellingChecker), { loading: LoadingComponent, ssr: false }),
+  'text-to-handwriting': dynamic(() => import('@/components/tools/TextToHandwritingConverter').then(mod => mod.TextToHandwritingConverter), { loading: LoadingComponent, ssr: false }),
   'whats-chat-url-generator': dynamic(() => import('@/components/tools/WhatsChatUrlGenerator').then(mod => mod.WhatsChatUrlGenerator), { loading: LoadingComponent, ssr: false }),
   'whats-app-group-url-generator': dynamic(() => import('@/components/tools/WhatsAppGroupUrlGenerator').then(mod => mod.WhatsAppGroupUrlGenerator), { loading: LoadingComponent, ssr: false }),
+  'whatsapp-group-url-generator': dynamic(() => import('@/components/tools/WhatsAppGroupUrlGenerator').then(mod => mod.WhatsAppGroupUrlGenerator), { loading: LoadingComponent, ssr: false }),
   'internet-speed-tester': dynamic(() => import('@/components/tools/InternetSpeedTester').then(mod => mod.InternetSpeedTester), { loading: LoadingComponent, ssr: false }),
   'device-information-detector': dynamic(() => import('@/components/tools/DeviceInformationDetector').then(mod => mod.DeviceInformationDetector), { loading: LoadingComponent, ssr: false }),
   'numbers-to-word': dynamic(() => import('@/components/tools/NumbersToWord').then(mod => mod.NumbersToWord), { loading: LoadingComponent, ssr: false }),

@@ -8,7 +8,7 @@ import { getSettings } from '@/ai/flows/settings-management';
 import Script from 'next/script';
 import { Providers } from '@/components/common/Providers';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
+const inter = Inter({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
@@ -32,7 +32,7 @@ export default async function RootLayout({
   const autoAdsScript = adSettings?.autoAdsScript;
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
       <body
         className={cn(
           'min-h-screen bg-background font-sans antialiased',

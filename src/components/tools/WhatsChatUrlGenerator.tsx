@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
-import { Copy, MessageSquare, Trash2, Wand2 } from 'lucide-react';
+import { Copy, MessageSquare, Trash2, Wand2, QrCode } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { countries } from '@/lib/countries';
 import { Combobox } from '../ui/combobox';
@@ -76,18 +76,31 @@ export function WhatsChatUrlGenerator() {
                     </div>
                 </CardContent>
             </Card>
-            <Card>
+            <Card className="border-2 shadow-md">
                  <CardHeader>
-                    <CardTitle>Generated Link</CardTitle>
-                    <CardDescription>Share this link to start a WhatsApp chat instantly.</CardDescription>
+                    <CardTitle>Generated Link &amp; QR Code</CardTitle>
+                    <CardDescription>Share this link or scan the QR Code to start a chat instantly.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <Textarea value={generatedUrl} readOnly className="min-h-[150px] bg-muted font-mono" placeholder="Your link will appear here..."/>
+                    <Textarea value={generatedUrl} readOnly className="min-h-[100px] bg-muted/60 font-mono text-sm p-3 rounded-xl border-2" placeholder="Your link will appear here..."/>
+                    {generatedUrl && (
+                        <div className="flex flex-col items-center justify-center p-4 bg-muted/40 rounded-xl border-2 space-y-2">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                                src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(generatedUrl)}`}
+                                alt="WhatsApp QR Code"
+                                className="w-36 h-36 rounded-lg border shadow-sm"
+                            />
+                            <p className="text-xs font-bold text-muted-foreground flex items-center gap-1">
+                                <QrCode className="h-3.5 w-3.5 text-emerald-600"/> Scan with phone camera to chat
+                            </p>
+                        </div>
+                    )}
                      <div className="flex flex-col sm:flex-row gap-2">
-                        <Button onClick={handleCopy} disabled={!generatedUrl} className="w-full">
+                        <Button onClick={handleCopy} disabled={!generatedUrl} size="lg" className="w-full font-bold rounded-xl shadow-md">
                             <Copy className="mr-2 h-4 w-4"/> Copy Link
                         </Button>
-                         <Button onClick={handleClear} variant="destructive" className="w-full">
+                         <Button onClick={handleClear} variant="destructive" size="lg" className="w-full font-bold rounded-xl">
                             <Trash2 className="mr-2 h-4 w-4"/> Clear
                         </Button>
                     </div>

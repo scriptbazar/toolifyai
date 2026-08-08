@@ -12,6 +12,7 @@
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { getAdminDb } from '@/lib/firebase-admin';
+import { revalidatePath } from 'next/cache';
 import { 
     UpdateUserRoleInputSchema, 
     type UpdateUserRoleInput,
@@ -21,14 +22,10 @@ const UserProfileUpdateSchema = z.object({
   firstName: z.string().min(1, 'First name is required.'),
   lastName: z.string().min(1, 'Last name is required.'),
   userName: z.string().min(3, 'Username must be at least 3 characters.'),
+  photoURL: z.string().optional(),
+  avatarUrl: z.string().optional(),
   mobileNumber: z.string().optional(),
   countryCode: z.string().optional(),
-  enable2FA: z.boolean().optional(),
-  twoFactorAuthMethods: z.object({
-    email: z.boolean().optional(),
-    authenticatorApp: z.boolean().optional(),
-    mobileNumber: z.boolean().optional(),
-  }).optional(),
 });
 
 export async function updateUserProfile(userId: string, profileData: any): Promise<{ success: boolean; message: string }> {
@@ -61,6 +58,7 @@ export async function updateUserRole(input: UpdateUserRoleInput): Promise<{ succ
     const { userId, newRole } = UpdateUserRoleInputSchema.parse(input);
     const userRef = adminDb.collection('users').doc(userId);
     await userRef.update({ role: newRole });
+    revalidatePath('/admin/users');
     return { success: true, message: 'User role updated successfully.' };
   } catch (error: any) {
     console.error("Error updating user role:", error);
@@ -185,6 +183,8 @@ export async function requestToJoinAffiliateProgram(userId: string): Promise<{ s
             affiliateStatus: 'pending',
             referralRequestDate: FieldValue.serverTimestamp(),
         });
+        revalidatePath('/affiliate-program');
+        revalidatePath('/admin/affiliate-management');
         return { success: true, message: 'Your request has been submitted for review.' };
     } catch (error: any) {
         console.error("Error submitting affiliate request:", error);
@@ -236,12 +236,12 @@ export async function getAffiliates(): Promise<any[]> {
             const data = doc.data();
             return {
                 id: doc.id,
-                name: `${data.firstName} ${data.lastName}`,
+                name: `${data.firstName || ''} ${data.lastName || ''}`.trim() || data.email,
                 email: data.email,
                 avatar: data.avatar || `https://i.pravatar.cc/150?u=${data.email}`,
-                // These are placeholders for now
                 referrals: data.referrals || 0, 
-                earnings: data.earnings || 0.00,
+                earnings: data.affiliateEarnings || data.earnings || 0.00,
+                clicks: data.affiliateClicks || 0,
                 status: 'Active', 
             };
         });
@@ -264,6 +264,8 @@ export async function updateAffiliateRequestStatus(userId: string, status: 'appr
     await userRef.update({
       affiliateStatus: status,
     });
+    revalidatePath('/affiliate-program');
+    revalidatePath('/admin/affiliate-management');
     return { success: true, message: `User affiliate status updated to ${status}.` };
   } catch (error: any) {
     console.error("Error updating affiliate status:", error);
@@ -355,5 +357,143 @@ export async function getChatUsers() {
     } catch (error) {
         console.error("Error fetching chat users:", error);
         return [];
+    }
+}
+
+export async function getSubscribers() {
+    const adminDb = getAdminDb();
+    if (!adminDb) return [];
+    try {
+        const usersSnapshot = await adminDb.collection('users').get();
+        return usersSnapshot.docs.map(doc => {
+            const data = doc.data();
+            const subscribedAtDate = (data.subscriptionStartDate as Timestamp)?.toDate?.() || new Date();
+            const endsAtDate = (data.subscriptionEndDate as Timestamp)?.toDate?.() || new Date();
+
+            return {
+                id: doc.id,
+                name: `${data.firstName || ''} ${data.lastName || ''}`.trim() || data.displayName || data.email?.split('@')[0] || 'User',
+                email: data.email || '',
+                planId: data.planId || 'free',
+                subscribedAt: subscribedAtDate.toLocaleDateString('en-US'),
+                subscriptionEndsAt: endsAtDate.toLocaleDateString('en-US'),
+            };
+        });
+    } catch (error) {
+        console.error("Error fetching subscribers:", error);
+        return [];
+    }
+}
+
+export async function getAffiliateDistributionStats() {
+    const adminDb = getAdminDb();
+    if (!adminDb) {
+        return { approved: 0, pending: 0, earners: 0, rejected: 0, total: 0 };
+    }
+    try {
+        const usersSnap = await adminDb.collection('users').get();
+        let approved = 0;
+        let pending = 0;
+        let earners = 0;
+        let rejected = 0;
+
+        usersSnap.docs.forEach(doc => {
+            const data = doc.data();
+            const st = data.affiliateStatus;
+            if (st === 'approved') {
+                approved++;
+                if ((data.affiliateEarnings || 0) > 0 || (data.referrals || 0) > 0) {
+                    earners++;
+                }
+            } else if (st === 'pending') {
+                pending++;
+            } else if (st === 'rejected') {
+                rejected++;
+            }
+        });
+
+        return {
+            approved,
+            pending,
+            earners,
+            rejected,
+            total: approved + pending + rejected,
+        };
+    } catch (error) {
+        console.error("Error fetching affiliate distribution stats:", error);
+        return { approved: 0, pending: 0, earners: 0, rejected: 0, total: 0 };
+    }
+}
+
+import { getSettings } from './settings-management';
+
+export async function getUserAffiliateRealData(userId: string) {
+    const adminDb = getAdminDb();
+    if (!adminDb || !userId) {
+        return {
+            affiliateStatus: 'not_joined',
+            stats: { clicks: 0, referrals: 0, earnings: 0, conversionRate: '0.00%' },
+            referredUsers: [],
+        };
+    }
+    try {
+        const userDoc = await adminDb.collection('users').doc(userId).get();
+        if (!userDoc.exists) {
+            return {
+                affiliateStatus: 'not_joined',
+                stats: { clicks: 0, referrals: 0, earnings: 0, conversionRate: '0.00%' },
+                referredUsers: [],
+            };
+        }
+        const data = userDoc.data() || {};
+        const affiliateStatus = data.affiliateStatus || 'not_joined';
+        const clicks = data.affiliateClicks || 0;
+        const earnings = data.affiliateEarnings || 0;
+
+        const referralsSnap = await adminDb.collection('users').where('referredBy', '==', userId).get();
+        const referrals = referralsSnap.size;
+        const conversionRate = clicks > 0 ? ((referrals / clicks) * 100).toFixed(2) + '%' : '0.00%';
+
+        const settings = await getSettings();
+        const commissionRate = settings.referral?.commissionRate || 20;
+
+        const referredUsers = referralsSnap.docs.map(doc => {
+            const refData = doc.data();
+            const isPro = refData.planId && refData.planId !== 'free';
+            const planPrice = settings.plan?.plans.find((p: any) => p.id === refData.planId)?.price || 0;
+
+            let formattedDate = 'Recently';
+            if (refData.createdAt?.toDate) {
+                formattedDate = refData.createdAt.toDate().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            } else if (refData.createdAt) {
+                formattedDate = new Date(refData.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            }
+
+            return {
+                id: doc.id,
+                name: `${refData.firstName || ''} ${refData.lastName || ''}`.trim() || refData.email?.split('@')[0] || 'Referred User',
+                date: formattedDate,
+                status: isPro ? 'Pro Active' : 'Free Member',
+                earnings: isPro ? `$${(planPrice * (commissionRate / 100)).toFixed(2)}` : '$0.00',
+            };
+        });
+
+        return {
+            affiliateStatus,
+            stats: {
+                clicks,
+                referrals,
+                earnings,
+                conversionRate,
+            },
+            referredUsers,
+        };
+    } catch (error) {
+        console.error("Error fetching user affiliate real data:", error);
+        return {
+            affiliateStatus: 'not_joined',
+            stats: { clicks: 0, referrals: 0, earnings: 0, conversionRate: '0.00%' },
+            referredUsers: [],
+        };
     }
 }

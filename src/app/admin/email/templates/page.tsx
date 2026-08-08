@@ -3,6 +3,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,6 +13,7 @@ import {
   Eye,
   Edit,
   PlusCircle,
+  PenSquare,
   KeyRound,
   UserPlus,
   BadgeCheck,
@@ -262,7 +264,7 @@ export default function EmailTemplatesPage() {
         templateType: selectedTemplate.title
       });
       
-      const updatedBody = result.emailBody;
+      const updatedBody = result.emailBody || result.body || '';
       setSelectedTemplate((prev: any) => ({ ...prev, body: updatedBody }));
 
       // Also update the main templates state so changes persist after closing modal
@@ -367,9 +369,11 @@ export default function EmailTemplatesPage() {
                 className="pl-9 w-full sm:max-w-md"
               />
             </div>
-            <Button disabled>
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Create New Template
+            <Button asChild variant="default">
+              <Link href="/admin/email/compose">
+                <PenSquare className="mr-2 h-4 w-4" />
+                Compose Email with AI
+              </Link>
             </Button>
           </div>
 

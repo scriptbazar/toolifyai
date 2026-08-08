@@ -46,7 +46,8 @@ export async function createShortUrl(input: CreateShortUrlInput): Promise<Create
       createdAt: FieldValue.serverTimestamp(),
     });
     
-    const host = headers().get('host') || 'toolifyai.in';
+    const headerList = await headers();
+    const host = headerList.get('host') || 'toolifyai.in';
     const protocol = process.env.NODE_ENV === 'development' ? 'http' : 'https';
     const baseUrl = `${protocol}://${host}`;
     const shortUrl = `${baseUrl}/s/${shortId}`;

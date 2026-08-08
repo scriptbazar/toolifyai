@@ -131,11 +131,25 @@ export function PdfPageRemover() {
     if (fileInputRef.current) fileInputRef.current.value = '';
   }
 
+  const selectEvenPages = () => {
+    if (!totalPages) return;
+    const evens: number[] = [];
+    for (let i = 2; i <= totalPages; i += 2) evens.push(i);
+    setPagesToRemove(evens.join(', '));
+  };
+
+  const selectOddPages = () => {
+    if (!totalPages) return;
+    const odds: number[] = [];
+    for (let i = 1; i <= totalPages; i += 2) odds.push(i);
+    setPagesToRemove(odds.join(', '));
+  };
+
   return (
     <div className="space-y-6">
         <Card 
             className={cn(
-                "transition-colors",
+                "transition-colors border-2 shadow-md",
                 isDragging && 'border-primary bg-primary/10'
             )}
             onDragEnter={handleDragEnter} onDragOver={handleDragEnter} onDragLeave={handleDragLeave} onDrop={handleDrop}
@@ -154,17 +168,17 @@ export function PdfPageRemover() {
         </Card>
       
         {pdfFile && (
-            <Card className="animate-in fade-in-50">
+            <Card className="animate-in fade-in-50 border-2 shadow-md">
                 <CardHeader>
                     <CardTitle>File Details & Options</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <div className="p-3 bg-muted rounded-md flex items-center justify-between gap-2">
+                    <div className="p-3 bg-muted rounded-xl border flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 overflow-hidden">
                             <FileText className="h-5 w-5 text-primary shrink-0"/>
-                            <span className="font-medium text-sm truncate">{pdfFile.name}</span>
+                            <span className="font-semibold text-sm truncate">{pdfFile.name}</span>
                         </div>
-                        {totalPages && <span className="text-xs text-muted-foreground shrink-0">({totalPages} pages)</span>}
+                        {totalPages && <span className="text-xs font-bold text-muted-foreground bg-primary/10 text-primary px-2.5 py-1 rounded-lg shrink-0">{totalPages} Pages</span>}
                     </div>
                      <div className="space-y-2">
                         <Label htmlFor="pages-to-remove">Pages to Remove</Label>
@@ -173,8 +187,17 @@ export function PdfPageRemover() {
                             value={pagesToRemove}
                             onChange={(e) => setPagesToRemove(e.target.value)}
                             placeholder="e.g., 2, 5-7, 10"
+                            className="text-base p-4 rounded-xl border-2"
                         />
-                        <p className="text-xs text-muted-foreground">
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          <Button type="button" variant="outline" size="sm" onClick={selectEvenPages} className="rounded-xl text-xs font-bold">
+                            Select Even Pages
+                          </Button>
+                          <Button type="button" variant="outline" size="sm" onClick={selectOddPages} className="rounded-xl text-xs font-bold">
+                            Select Odd Pages
+                          </Button>
+                        </div>
+                        <p className="text-xs text-muted-foreground pt-1">
                             Enter page numbers or ranges, separated by commas.
                         </p>
                     </div>

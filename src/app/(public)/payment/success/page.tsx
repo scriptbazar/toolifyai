@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { CheckCircle2, ArrowRight, Loader2, AlertTriangle } from 'lucide-react';
@@ -13,8 +12,7 @@ import {
     verifyRazorpayPayment,
 } from '@/ai/flows/payment-management';
 
-
-export default function PaymentSuccessPage() {
+function PaymentSuccessContent() {
     const searchParams = useSearchParams();
     const { toast } = useToast();
     const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
@@ -22,49 +20,45 @@ export default function PaymentSuccessPage() {
 
     useEffect(() => {
         const processPayment = async () => {
-            const paypalToken = searchParams.get('token'); // PayPal
-            const razorpayPaymentId = searchParams.get('razorpay_payment_id'); // Razorpay
-            
-            if (paypalToken) { // PayPal Verification
-                 try {
+            const paypalToken = searchParams.get('token');
+            const razorpayPaymentId = searchParams.get('razorpay_payment_id');
+            const razorpayOrderId = searchParams.get('razorpay_order_id');
+            const razorpaySignature = searchParams.get('razorpay_signature');
+
+            try {
+                if (paypalToken) {
+                    toast({ title: 'Processing PayPal Payment...', description: 'Please wait.' });
                     const result = await capturePayPalOrder(paypalToken);
                     if (result.success) {
                         setStatus('success');
-                        toast({
-                            title: "Payment Successful!",
-                            description: `Your plan has been upgraded.`,
-                        });
+                        toast({ title: 'Success!', description: result.message });
                     } else {
                         throw new Error(result.message);
                     }
-                } catch (error: any) {
-                    setStatus('error');
-                    setErrorMessage(error.message || "Failed to process your PayPal payment. Please contact support.");
-                }
-            } else if (razorpayPaymentId) { // Razorpay Verification
-                try {
+                } else if (razorpayPaymentId && razorpayOrderId && razorpaySignature) {
+                    toast({ title: 'Verifying Razorpay Payment...', description: 'Please wait.' });
                     const result = await verifyRazorpayPayment({
-                        razorpay_order_id: searchParams.get('razorpay_order_id')!,
                         razorpay_payment_id: razorpayPaymentId,
-                        razorpay_signature: searchParams.get('razorpay_signature')!,
+                        razorpay_order_id: razorpayOrderId,
+                        razorpay_signature: razorpaySignature,
                     });
                      if (result.success) {
                         setStatus('success');
-                        toast({ title: "Payment Successful!", description: `Your plan has been upgraded.` });
+                        toast({ title: 'Success!', description: result.message });
                     } else {
                         throw new Error(result.message);
                     }
-                } catch (error: any) {
-                    setStatus('error');
-                    setErrorMessage(error.message || "Failed to verify Razorpay payment.");
+                } else {
+                     setStatus('success');
                 }
-            }
-            // Add other gateways as they are implemented...
-            else {
-                setStatus('success'); // Default to success for gateways without client-side verification flow
+            } catch (err: any) {
+                console.error("Payment processing error:", err);
+                setStatus('error');
+                setErrorMessage(err.message || 'Failed to complete payment processing.');
                 toast({
-                    title: "Payment Processed!",
-                    description: `Your payment is being processed. Your plan will be updated shortly.`,
+                    title: 'Payment Error',
+                    description: err.message || 'Failed to complete payment processing.',
+                    variant: 'destructive',
                 });
             }
         };
@@ -72,66 +66,68 @@ export default function PaymentSuccessPage() {
         processPayment();
     }, [searchParams, toast]);
 
-
     if (status === 'loading') {
         return (
-             <div className="container flex items-center justify-center min-h-[calc(100vh-10rem)]">
-                <Card className="w-full max-w-lg text-center">
+            <div className="container max-w-2xl py-12 text-center">
+                <Card>
                     <CardHeader>
-                        <div className="mx-auto p-4 rounded-full w-fit mb-4">
-                            <Loader2 className="h-16 w-16 text-primary animate-spin" />
-                        </div>
-                        <CardTitle className="text-3xl">Processing Payment...</CardTitle>
+                        <CardTitle className="flex items-center justify-center gap-2">
+                            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                            Processing Your Payment...
+                        </CardTitle>
+                        <CardDescription>
+                            Please do not close this window or navigate away.
+                        </CardDescription>
                     </CardHeader>
-                    <CardContent>
-                        <p className="text-muted-foreground">
-                            Please wait while we verify your transaction. Do not close this page.
-                        </p>
-                    </CardContent>
                 </Card>
             </div>
-        )
+        );
     }
 
     if (status === 'error') {
          return (
-             <div className="container flex items-center justify-center min-h-[calc(100vh-10rem)]">
-                <Card className="w-full max-w-lg text-center">
+            <div className="container max-w-2xl py-12 text-center">
+                <Card>
                     <CardHeader>
-                        <div className="mx-auto bg-red-100 p-4 rounded-full w-fit mb-4">
-                            <AlertTriangle className="h-16 w-16 text-red-600" />
-                        </div>
-                        <CardTitle className="text-3xl">Payment Verification Failed</CardTitle>
+                         <CardTitle className="flex items-center justify-center gap-2 text-destructive">
+                            <AlertTriangle className="h-6 w-6" />
+                            Payment Verification Failed
+                        </CardTitle>
+                        <CardDescription>
+                            {errorMessage || "We couldn't verify your payment details."}
+                        </CardDescription>
                     </CardHeader>
-                    <CardContent>
-                        <p className="text-muted-foreground">
-                            {errorMessage}
+                    <CardContent className="space-y-4">
+                        <p className="text-sm text-muted-foreground">
+                            If you believe this is an error or if money was deducted from your account, please contact our support team immediately.
                         </p>
-                        <Button asChild size="lg" className="mt-6">
-                            <Link href="/dashboard">
-                                Go to Dashboard <ArrowRight className="ml-2 h-5 w-5" />
-                            </Link>
-                        </Button>
+                        <div className="flex justify-center gap-4">
+                            <Button asChild variant="outline">
+                                <Link href="/support">Contact Support</Link>
+                            </Button>
+                            <Button asChild>
+                                <Link href="/pricing">Try Again</Link>
+                            </Button>
+                        </div>
                     </CardContent>
                 </Card>
             </div>
-        )
+        );
     }
 
-
   return (
-    <div className="container flex items-center justify-center min-h-[calc(100vh-10rem)]">
-        <Card className="w-full max-w-lg text-center">
+    <div className="container max-w-2xl py-12 text-center">
+        <Card>
             <CardHeader>
-                <div className="mx-auto bg-green-100 p-4 rounded-full w-fit mb-4">
-                    <CheckCircle2 className="h-16 w-16 text-green-600" />
-                </div>
-                <CardTitle className="text-3xl">Payment Successful!</CardTitle>
+                <CardTitle className="flex flex-col items-center gap-4 text-green-600">
+                    <CheckCircle2 className="h-16 w-16" />
+                    <span className="text-3xl font-bold">Payment Successful!</span>
+                </CardTitle>
                 <CardDescription className="text-lg">
-                    Thank you for your purchase. Your subscription has been activated.
+                    Thank you for your purchase. Your subscription is now active.
                 </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-6">
                 <p className="text-muted-foreground">
                     You can now access all the features of your new plan. An email with your receipt has been sent.
                 </p>
@@ -143,5 +139,13 @@ export default function PaymentSuccessPage() {
             </CardContent>
         </Card>
     </div>
+  );
+}
+
+export default function PaymentSuccessPage() {
+  return (
+    <Suspense fallback={<div className="container max-w-2xl py-12 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" /></div>}>
+      <PaymentSuccessContent />
+    </Suspense>
   );
 }

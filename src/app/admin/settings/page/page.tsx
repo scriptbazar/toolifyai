@@ -77,7 +77,7 @@ export default function PageManagementPage() {
     const onSubmit = async (data: PageManagementFormValues) => {
         setIsSaving(true);
         try {
-            await updateSettings({ page: data });
+            await updateSettings({ page: data } as any);
             toast({
                 title: 'Success!',
                 description: 'Page settings have been saved.',

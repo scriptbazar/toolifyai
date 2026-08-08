@@ -1,5 +1,7 @@
-import { getPosts, type Post } from '@/ai/flows/blog-management';
-import { getTools, type Tool } from '@/ai/flows/tool-management';
+import { getPosts } from '@/ai/flows/blog-management';
+import type { Post } from '@/ai/flows/blog-management.types';
+import { getTools } from '@/ai/flows/tool-management';
+import type { Tool } from '@/ai/flows/tool-management.types';
 import { getSettings } from '@/ai/flows/settings-management';
 import { notFound } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -75,11 +77,11 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
                     </header>
                     <div className="relative aspect-video w-full mb-8 rounded-lg overflow-hidden">
                         <Image
-                            src={post.imageUrl || placeholderImages.blog.default.src}
+                            src={post.imageUrl || '/placeholder.png'}
                             alt={post.title}
                             fill
                             className="object-cover"
-                            data-ai-hint={post.imageHint || placeholderImages.blog.default.hint}
+                            data-ai-hint={post.imageHint || ''}
                         />
                     </div>
                     <AdPlaceholder adSlotId="blog-post-in-content-start" adSettings={settings.advertisement ?? null} className="mb-6" />
