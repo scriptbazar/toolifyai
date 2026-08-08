@@ -17,7 +17,12 @@ function getServiceAccount(): ServiceAccount {
     try {
       const parsed = JSON.parse(envKey);
       if (parsed && (parsed.project_id || parsed.projectId)) {
-        return parsed as ServiceAccount;
+        return {
+          ...parsed,
+          project_id: parsed.project_id || parsed.projectId,
+          client_email: parsed.client_email || parsed.clientEmail,
+          private_key: parsed.private_key || parsed.privateKey,
+        } as ServiceAccount;
       }
     } catch (e) {
       console.error("Firebase Admin: Failed to parse FIREBASE_SERVICE_ACCOUNT env variable:", e);
@@ -31,17 +36,26 @@ function getServiceAccount(): ServiceAccount {
       const content = fs.readFileSync(keyPath, 'utf8');
       const parsed = JSON.parse(content);
       if (parsed && (parsed.project_id || parsed.projectId)) {
-        return parsed as ServiceAccount;
+        return {
+          ...parsed,
+          project_id: parsed.project_id || parsed.projectId,
+          client_email: parsed.client_email || parsed.clientEmail,
+          private_key: parsed.private_key || parsed.privateKey,
+        } as ServiceAccount;
       }
     }
   } catch (e) {
     console.error("Firebase Admin: Error reading local service account key file:", e);
   }
   
-  // Fallback dummy ServiceAccount object for build time static generation to prevent cert() crashes
+  // Fallback dummy ServiceAccount object for build time static generation with required snake_case properties
+  const fallbackProjectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'toolifyai-7sfvi';
   return {
-    projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'toolifyai-7sfvi',
+    project_id: fallbackProjectId,
+    projectId: fallbackProjectId,
+    client_email: 'build-time-fallback@toolifyai-7sfvi.iam.gserviceaccount.com',
     clientEmail: 'build-time-fallback@toolifyai-7sfvi.iam.gserviceaccount.com',
+    private_key: '-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDa52ghdkBoPYnI\n-----END PRIVATE KEY-----\n',
     privateKey: '-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDa52ghdkBoPYnI\n-----END PRIVATE KEY-----\n',
   } as unknown as ServiceAccount;
 }

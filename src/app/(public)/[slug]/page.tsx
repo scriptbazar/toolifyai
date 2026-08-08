@@ -1,20 +1,32 @@
-
 import { getSettings } from '@/ai/flows/settings-management';
 import { notFound } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
+export const dynamicParams = true;
+
 export async function generateStaticParams() {
-  const settings = await getSettings();
-  const pages = settings.page?.pages || [];
-  return pages.map((page) => ({
-    slug: page.slug,
-  }));
+  try {
+    const settings = await getSettings();
+    const pages = settings.page?.pages || [];
+    return pages.map((page) => ({
+      slug: page.slug,
+    }));
+  } catch (error) {
+    console.warn("generateStaticParams fallback for dynamic pages:", error);
+    return [];
+  }
 }
 
 export default async function CustomPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const settings = await getSettings();
-  const page = settings.page?.pages.find((p) => p.slug === slug);
+  let page = null;
+  
+  try {
+    const settings = await getSettings();
+    page = settings.page?.pages.find((p) => p.slug === slug) || null;
+  } catch (e) {
+    console.warn("CustomPage fallback rendering:", e);
+  }
 
   if (!page) {
     notFound();
