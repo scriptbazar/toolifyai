@@ -4,6 +4,7 @@ import { ThemeProvider } from '@/components/common/ThemeProvider';
 import { Toaster } from '@/components/ui/toaster';
 import { AuthContextProvider } from '@/context/AuthContext';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
+import { NavigationProgressBar } from '@/components/common/NavigationProgressBar';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -14,6 +15,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         enableSystem
         disableTransitionOnChange
       >
+        <NavigationProgressBar />
         {children}
         <Toaster />
         <FirebaseErrorListener />
