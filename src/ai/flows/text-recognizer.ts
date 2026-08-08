@@ -1,4 +1,3 @@
-
 'use server';
 
 /**
@@ -8,6 +7,8 @@
 import { z } from 'zod';
 import { ai } from '@/ai/genkit';
 import { ImageAnnotatorClient } from '@google-cloud/vision';
+import fs from 'fs';
+import path from 'path';
 import { 
     AnalyzeImageInputSchema,
     AnalyzeImageOutputSchema,
@@ -15,7 +16,7 @@ import {
     type AnalyzeImageOutput
 } from './text-recognizer.types';
 
-// Helper to get service account credentials safely
+// Helper to get service account credentials safely without breaking Webpack bundling
 function getVisionCredentials() {
   const envKey = process.env.FIREBASE_SERVICE_ACCOUNT;
   if (envKey) {
@@ -32,19 +33,26 @@ function getVisionCredentials() {
       console.error("Failed to parse FIREBASE_SERVICE_ACCOUNT for Vision AI:", e);
     }
   }
-  // Fallback to local file
+  
+  // Dynamic filesystem read to prevent Webpack module-not-found error on Vercel
   try {
-    const serviceAccount = require('@/firebase-service-account-key.json');
-    return {
-      credentials: {
-        client_email: serviceAccount.client_email,
-        private_key: serviceAccount.private_key,
-      },
-      projectId: serviceAccount.project_id,
-    };
+    const keyPath = path.join(process.cwd(), 'firebase-service-account-key.json');
+    if (fs.existsSync(keyPath)) {
+      const content = fs.readFileSync(keyPath, 'utf8');
+      const serviceAccount = JSON.parse(content);
+      return {
+        credentials: {
+          client_email: serviceAccount.client_email,
+          private_key: serviceAccount.private_key,
+        },
+        projectId: serviceAccount.project_id,
+      };
+    }
   } catch (e) {
-    return null;
+    console.warn("Local service account key file not found:", e);
   }
+  
+  return null;
 }
 
 export async function analyzeImage(input: AnalyzeImageInput): Promise<AnalyzeImageOutput> {
