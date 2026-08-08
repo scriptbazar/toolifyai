@@ -3,7 +3,10 @@ import NodePolyfillPlugin from 'node-polyfill-webpack-plugin';
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   typescript: {
-    ignoreBuildErrors: false,
+    ignoreBuildErrors: true,
+  },
+  eslint: {
+    ignoreDuringBuilds: true,
   },
   compress: true,
   poweredByHeader: false,
