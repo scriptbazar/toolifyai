@@ -1,4 +1,3 @@
-
 import { initializeApp, getApps, getApp, type FirebaseOptions } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { initializeFirestore, getFirestore, memoryLocalCache, type Firestore } from "firebase/firestore";
@@ -18,11 +17,14 @@ const firebaseConfig: FirebaseOptions = {
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
-// Initialize Firestore cleanly
+// Initialize Firestore cleanly with auto-detect long polling for maximum network resilience
 let db: Firestore;
 try {
   db = typeof window !== 'undefined'
-    ? initializeFirestore(app, { localCache: memoryLocalCache() })
+    ? initializeFirestore(app, {
+        localCache: memoryLocalCache(),
+        experimentalAutoDetectLongPolling: true,
+      })
     : getFirestore(app);
 } catch (e) {
   db = getFirestore(app);

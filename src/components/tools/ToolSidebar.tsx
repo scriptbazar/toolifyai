@@ -4,14 +4,13 @@ import { AdPlaceholder } from '@/components/common/AdPlaceholder';
 import * as Icons from 'lucide-react';
 import type { Tool } from '@/ai/flows/tool-management.types';
 import type { Post } from '@/ai/flows/blog-management.types';
-import type { AdvertisementSettings, ToolSidebarSettings } from '@/ai/flows/settings-management.types';
+import type { AdvertisementSettings } from '@/ai/flows/settings-management.types';
 import { getTools } from '@/ai/flows/tool-management';
 import { getPosts } from '@/ai/flows/blog-management';
 import { getSettings } from '@/ai/flows/settings-management';
 import { unstable_cache as cache } from 'next/cache';
 import { toolCategories } from '@/lib/constants';
 import { cn } from '@/lib/utils';
-
 
 const SidebarWidget = ({ title, children }: { title: string; children: React.ReactNode }) => (
     <Card className="border-none shadow-sm bg-transparent">
@@ -40,28 +39,35 @@ const getRecentPosts = cache(async () => {
     return allPosts.slice(0, 5);
 }, ['sidebar-recent-posts'], { revalidate: 3600 });
 
-
 export async function ToolSidebar({ adSettings, currentToolSlug }: ToolSidebarProps) {
-    
-    const [sidebarSettings, popularTools, recentPosts] = await Promise.all([
-        getSettings().then(s => s.sidebar?.toolSidebar ?? null),
-        getPopularTools(currentToolSlug),
-        getRecentPosts()
+    const settings = await getSettings();
+    const sidebarSettings = settings?.sidebar?.toolSidebar;
+
+    const showPopular = Boolean(sidebarSettings?.showPopularTools);
+    const showRecent = Boolean(sidebarSettings?.showRecentPosts);
+
+    // If both Popular Tools and Recent Posts are turned off in Admin Panel, hide the sidebar completely!
+    if (!showPopular && !showRecent) {
+        return null;
+    }
+
+    const [popularTools, recentPosts] = await Promise.all([
+        showPopular ? getPopularTools(currentToolSlug) : Promise.resolve([]),
+        showRecent ? getRecentPosts() : Promise.resolve([])
     ]);
 
-    const showSidebar = (sidebarSettings?.showPopularTools && popularTools.length > 0) || (sidebarSettings?.showRecentPosts && recentPosts.length > 0) || adSettings?.adType !== 'none';
-
-    if (!showSidebar) return null;
+    if (!showPopular && !showRecent && (!popularTools.length && !recentPosts.length)) {
+        return null;
+    }
 
     return (
         <aside className="w-full lg:w-80 xl:w-[350px] mt-8 lg:mt-0 space-y-6 lg:sticky lg:top-24">
             <AdPlaceholder adSlotId="toolpage-sidebar" adSettings={adSettings} />
-            {sidebarSettings?.showPopularTools && popularTools.length > 0 && (
+            {showPopular && popularTools.length > 0 && (
                 <SidebarWidget title="Popular Tools">
                     <ul className="space-y-1">
                         {popularTools.map(t => {
-                            // Safe Icon Resolution
-                            const ToolIcon = (Icons as any)[t.icon] || (Icons as any)[t.icon.replace('Icon', '')] || Icons.HelpCircle;
+                            const ToolIcon = (Icons as any)[t.icon] || (Icons as any)[t.icon?.replace('Icon', '')] || Icons.HelpCircle;
                             const categoryInfo = toolCategories.find(c => c.id === t.category);
                             const isActive = currentToolSlug === t.slug;
                             
@@ -89,7 +95,7 @@ export async function ToolSidebar({ adSettings, currentToolSlug }: ToolSidebarPr
                     </ul>
                 </SidebarWidget>
             )}
-            {sidebarSettings?.showRecentPosts && recentPosts.length > 0 && (
+            {showRecent && recentPosts.length > 0 && (
                 <SidebarWidget title="Recent Posts">
                     <ul className="space-y-3 p-2">
                         {recentPosts.map(post => (

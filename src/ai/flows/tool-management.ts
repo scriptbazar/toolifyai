@@ -162,7 +162,7 @@ const INITIAL_TOOLS: Partial<Tool>[] = [
   { name: 'Flipkart Shipping Label Cropper', description: 'Prepare Flipkart labels for thermal printing.', icon: 'Scissors', category: 'ecommerce', plan: 'Free' },
   { name: 'Meesho Shipping Label Cropper', description: 'Automate Meesho label cropping for fast packing.', icon: 'Scissors', category: 'ecommerce', plan: 'Free' },
   { name: 'Myntra Shipping Label Cropper', description: 'Crop Myntra labels for 4"x6" thermal printers.', icon: 'Scissors', category: 'ecommerce', plan: 'Free' },
-  { name: 'Sku Encryptor', description: 'Securely encrypt SKU names or codes using AES.', icon: 'Lock', category: 'ecommerce', plan: 'Free' },
+  { name: 'Product SKU Encryptor', description: 'Securely encrypt and decrypt product SKUs using a secret key.', icon: 'KeyRound', category: 'ecommerce', plan: 'Free' },
 
   // Miscellaneous Tools
   { name: 'Unit Converter', description: 'Universal converter for length, mass, energy, and more.', icon: 'ArrowRightLeft', category: 'miscellaneous', plan: 'Free' },
@@ -180,6 +180,26 @@ const INITIAL_TOOLS: Partial<Tool>[] = [
   { name: 'Driving Licence Photo and Signature Resizer', description: 'Resize photo and sign for DL applications.', icon: 'Image', category: 'miscellaneous', plan: 'Free' },
   { name: 'NSDL PAN Card Photo and Signature Resizer', description: 'Prepare documents for NSDL PAN card applications.', icon: 'Image', category: 'miscellaneous', plan: 'Free' },
   { name: 'UTI PAN Card Photo and Signature Resizer', description: 'Resize photo and sign for UTI PAN card portal.', icon: 'Image', category: 'miscellaneous', plan: 'Free' },
+  { name: 'Article Spinner', description: 'Rewrite articles using advanced AI for unique content.', icon: 'Sparkles', category: 'ai', plan: 'Free' },
+  { name: 'AdMob Revenue Calculator', description: 'Calculate potential earnings from mobile app ads.', icon: 'Calculator', category: 'calculator', plan: 'Free' },
+  { name: 'Date Calculator', description: 'Calculate duration between dates or add/subtract days.', icon: 'Calendar', category: 'calculator', plan: 'Free' },
+  { name: 'Fuel Cost Calculator', description: 'Calculate fuel consumption, total cost, and trip expenses.', icon: 'Car', category: 'calculator', plan: 'Free' },
+  { name: 'GPA to Percentage Converter', description: 'Convert your GPA score into percentage marks.', icon: 'GraduationCap', category: 'calculator', plan: 'Free' },
+  { name: 'Interest Calculator', description: 'Calculate simple and compound interest easily.', icon: 'Percent', category: 'calculator', plan: 'Free' },
+  { name: 'Negative Marking Calculator', description: 'Calculate competitive exam scores with negative marks.', icon: 'Calculator', category: 'calculator', plan: 'Free' },
+  { name: 'Password Generator', description: 'Generate strong, secure, and customizable passwords.', icon: 'Key', category: 'dev', plan: 'Free' },
+  { name: 'Password Strength Checker', description: 'Test and analyze the security strength of passwords.', icon: 'Lock', category: 'dev', plan: 'Free' },
+  { name: 'PDF Page Reorder', description: 'Rearrange and reorder pages in any PDF document.', icon: 'Shuffle', category: 'pdf', plan: 'Free' },
+  { name: 'Percentage Calculator', description: 'Calculate percentages, increases, decreases, and ratios.', icon: 'Percent', category: 'calculator', plan: 'Free' },
+  { name: 'Rotate PDF', description: 'Rotate PDF pages by 90, 180, or 270 degrees.', icon: 'RotateCcw', category: 'pdf', plan: 'Free' },
+  { name: 'File Encryption and Decryption', description: 'Encrypt or decrypt files securely using AES-256.', icon: 'Shield', category: 'dev', plan: 'Pro' },
+  { name: 'URL Shortener', description: 'Shorten long web URLs into clean, trackable links.', icon: 'Link', category: 'dev', plan: 'Free' },
+  { name: 'FD Calculator', description: 'Calculate maturity amount and total interest for Fixed Deposits.', icon: 'Landmark', category: 'calculator', plan: 'Free' },
+  { name: 'Mutual Fund Calculator', description: 'Estimate returns on Mutual Fund SIP and Lumpsum investments.', icon: 'TrendingUp', category: 'calculator', plan: 'Free' },
+  { name: 'Roman to Number Converter', description: 'Convert Roman numerals into standard decimal numbers.', icon: 'Binary', category: 'text', plan: 'Free' },
+  { name: 'Number to Roman Converter', description: 'Convert standard numbers into Roman numerals.', icon: 'Binary', category: 'text', plan: 'Free' },
+  { name: 'AdSense Revenue Calculator', description: 'Estimate Google AdSense earnings based on traffic and CTR.', icon: 'CircleDollarSign', category: 'calculator', plan: 'Free' },
+  { name: 'Product Background Remover', description: 'Remove white or solid backgrounds from product photos for e-commerce listings.', icon: 'Scissors', category: 'image', plan: 'Free' },
 ];
 
 const generateSlug = (name: string) => {
@@ -212,6 +232,7 @@ async function seedInitialTools(db: FirebaseFirestore.Firestore, tools: Tool[]) 
 }
 
 const DEPRECATED_SLUGS = new Set([
+  'sku-encryptor',
   'youtube-banner-downloader',
   'youtube-logo-downloader',
   'whats-app-group-url-generator',
@@ -221,6 +242,7 @@ const DEPRECATED_SLUGS = new Set([
 ]);
 
 const SLUG_ALIASES: Record<string, string> = {
+  'sku-encryptor': 'product-sku-encryptor',
   'youtube-banner-downloader': 'youtube-channel-banner-downloader',
   'youtube-logo-downloader': 'youtube-channel-logo-downloader',
   'whats-app-group-url-generator': 'whatsapp-group-url-generator',
@@ -255,6 +277,21 @@ function processList(tools: Tool[], options: GetToolsOptions): Tool[] {
     return result;
 }
 
+function parseCreatedAt(val: any): string {
+    if (!val) return new Date().toISOString();
+    if (typeof val?.toDate === 'function') {
+        try {
+            return val.toDate().toISOString();
+        } catch (e) {
+            // fallback
+        }
+    }
+    if (val instanceof Date) return val.toISOString();
+    if (typeof val === 'string') return val;
+    if (typeof val === 'number') return new Date(val).toISOString();
+    return new Date().toISOString();
+}
+
 /**
  * Base function to fetch tools with robust fallback.
  */
@@ -287,7 +324,7 @@ export async function getTools(options: GetToolsOptions = {}): Promise<Tool[]> {
                     id: docSnap.id, 
                     slug: docSnap.id, 
                     ...data, 
-                    createdAt: (data?.createdAt as Timestamp)?.toDate().toISOString() || new Date().toISOString() 
+                    createdAt: parseCreatedAt(data?.createdAt)
                 });
                 if (parsed.success) {
                     fetchedTool = parsed.data;
@@ -335,7 +372,7 @@ export async function getTools(options: GetToolsOptions = {}): Promise<Tool[]> {
                 id: doc.id, 
                 slug: doc.id, 
                 ...data, 
-                createdAt: (data.createdAt as Timestamp)?.toDate().toISOString() || new Date().toISOString() 
+                createdAt: parseCreatedAt(data?.createdAt)
             });
             if (tool.success) {
                 tools.push(tool.data);
